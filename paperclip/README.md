@@ -18,6 +18,7 @@
 | **一点万象签到** | 华润万象商场每日签到，自动抓取 Token，支持连签天数与积分查询 | [`newmixc.plugin`](./newmixc.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/newmixc.plugin` |
 | **腾讯视频 VIP 签到** | VIP 每日签到领取 V力值，Cookie 一次抓取后自动续期，无人值守 | [`tenvideo.plugin`](./tenvideo.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/tenvideo.plugin` |
 | **龙湖天街 App 签到抽奖** | 日日签领取成长值/珑珠，内置随机时间防风控，自动扬剑珑珠抽奖 | [`lhtj.plugin`](./lhtj.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/lhtj.plugin` |
+| **扫描全能王 · 幸运大转盘** | 每日自动完成「看视频抽奖」幸运大转盘（每日最多 3 次，无需真看视频），奖品为云存储 / 优惠券 / VIP | [`camscanner.plugin`](./camscanner.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/camscanner.plugin` |
 
 ---
 
@@ -208,10 +209,38 @@
 
 ---
 
+## 7️⃣ 扫描全能王 · 幸运大转盘 (`camscanner.plugin`)
+
+### 📌 功能特性
+- 🎰 **幸运大转盘**：自动完成「看视频抽奖」幸运大转盘，**无需真看视频**，直接转盘领奖
+- 🎰 **次数用满**：按当日剩余次数逐次抽奖（每日最多 3 次），每次中奖结果汇总成一条通知推送
+- 🎁 **奖品类型**：50M / 100M 云存储 · Pad 20 元优惠券 · 打印机优惠券 · 7 天 / 30 天 VIP
+- 🔁 **限频重试**：服务端返回限频 (109) 时自动等待 5s 重试一次，不会白白丢掉一次抽奖机会
+- 📊 **状态记录**：签到结果按签到状态协议 v1 记录，可配合「签到汇总 / Cookie 体检」统一查看是否需要重新抓取
+
+### 🔧 BoxJS 参数对照（应用 ID：`paperclip.camscanner`）
+
+| 参数 Key | 名称 | 默认值 | 描述 |
+| :--- | :--- | :--- | :--- |
+| `camscanner_data` | Cookie(Token) | 自动抓取 | 登录 Token（抓 `get_user_attribute` 自动写入），含 `token` / `cs_ept_d` / `client_id`；清空此项即等于清除 Cookie |
+| `camscanner_clear` | 清除 Cookie | `false` | 设为 `true` 运行一次后清空已抓 Token 并自动复位 |
+| `camscanner_debug` | 调试模式 | `false` | 开启后打印取码 / 抽奖接口原始响应日志 |
+
+### 📖 使用方法
+1. 在 Loon 中添加并启用 `camscanner.plugin` 插件；
+2. 开启 Loon 的 **MITM** 并确保已信任证书；
+3. 打开 **「扫描全能王」App**，任意页面停留几秒（自动触发 `get_user_attribute`），收到 `✅ 扫描全能王 Cookie 获取成功` 通知即抓取成功；
+4. 每天 **10:15** 自动把当日抽奖次数用满，并推送中奖汇总。
+
+> **注意**：`cs_ept_d` / `client_id` 可能分散在不同请求中，首次抓取后需在 APP 内多停留几秒等待其自动补全；Token 失效会推送「Token 已失效，请重新抓取」提示，重新打开 APP 任意页面即可重抓。
+
+---
+
 ## 📜 版本记录
 
 | 版本 | 日期 | 说明 |
 | :--- | :--- | :--- |
+| `v1.0.6` | 2026-12-05 | 新增扫描全能王 · 幸运大转盘插件适配 (`camscanner.plugin`) |
 | `v1.0.5` | 2026-08-21 | 新增龙湖天街 App 签到抽奖插件适配 (`lhtj.plugin`) |
 | `v1.0.4` | 2026-08-21 | 新增腾讯视频 VIP 签到插件适配 (`tenvideo.plugin`) |
 | `v1.0.3` | 2026-08-21 | 新增华润万象「一点万象」签到插件适配 (`newmixc.plugin`) |
