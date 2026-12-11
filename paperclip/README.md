@@ -20,6 +20,7 @@
 | **龙湖天街 App 签到抽奖** | 日日签领取成长值/珑珠，内置随机时间防风控，自动扬剑珑珠抽奖 | [`lhtj.plugin`](./lhtj.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/lhtj.plugin` |
 | **扫描全能王 · 幸运大转盘** | 每日自动完成「看视频抽奖」幸运大转盘（每日最多 3 次，无需真看视频），奖品为云存储 / 优惠券 / VIP | [`camscanner.plugin`](./camscanner.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/camscanner.plugin` |
 | **高德地图 · 打车福利中心签到** | 打车「福利中心」每日签到领里程 + 会员成长值自动签到，通知带里程余额 | [`amap.plugin`](./amap.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/amap.plugin` |
+| **顺丰速运 · 会员签到与积分任务** | 会员每日签到 + 自动完成可自动化的积分任务并领取积分，通知带连签天数与积分余额 | [`sfexpress.plugin`](./sfexpress.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/sfexpress.plugin` |
 
 ---
 
@@ -263,6 +264,30 @@
 4. 每天 **09:10** 自动执行签到并推送里程余额。
 
 > **注意**：本插件使用 **Loon 新版 Script 语法**（`if … then script(…)`），需 **Loon 3.5.1 (983) 及以上** 版本；旧版本请使用主配置旧语法写法。
+---
+
+## 9️⃣ 顺丰速运 · 会员签到与积分任务 (`sfexpress.plugin`)
+
+### 📌 功能特性
+- 📦 **会员每日签到**：自动完成顺丰速运 App 会员签到，领取签到奖励
+- 🎯 **积分任务**：逐个完成可自动化的积分任务（需寄件等真实操作的会自动跳过），完成后一次性领取全部任务积分
+- 📊 **余额播报**：通知附带连签天数与当前积分余额
+- 🧩 **单脚本架构**：同一脚本兼任 Cookie 抓取（request）与签到任务（cron）
+
+### 🔧 BoxJS 参数对照（应用 ID：`paperclip.sfexpress`）
+| 参数 Key | 名称 | 默认值 | 描述 |
+| :--- | :--- | :--- | :--- |
+| `sfexpress_data` | Cookie 数据 | 自动抓取 | 登录凭据，打开 App「我的」→ 会员/积分入口即抓取 |
+| `sfexpress_clear` | 清除 Cookie | `false` | 设为 `true` 运行一次后清空已抓 Cookie 并自动复位，之后需重新抓取 |
+| `sfexpress_debug` | 调试模式 | `false` | 开启后打印接口原始响应 |
+
+### 📖 使用方法
+1. 在 Loon 中添加并启用 `sfexpress.plugin` 插件；
+2. 开启 Loon 的 **MITM** 并确保已信任证书；
+3. 打开 **「顺丰速运」App** →「我的」→ 点会员 / 积分入口，收到 `✅ 顺丰速运 Cookie 获取成功` 通知即抓取成功；
+4. 每天 **08:45** 自动执行签到与积分任务。
+
+> **注意**：本插件使用 **Loon 新版 Script 语法**（`if … then script(…)`），需 **Loon 3.5.1 (983) 及以上** 版本；旧版本请使用主配置旧语法写法。
 
 ---
 
@@ -270,6 +295,7 @@
 
 | 版本 | 日期 | 说明 |
 | :--- | :--- | :--- |
+| `v1.0.8` | 2026-12-11 | 新增顺丰速运 · 会员签到与积分任务插件适配 (`sfexpress.plugin`)，采用 Loon 新版 Script 语法 |
 | `v1.0.7` | 2026-12-11 | 新增高德地图 · 打车福利中心签到插件适配 (`amap.plugin`)，采用 Loon 新版 Script 语法 |
 | `v1.0.6` | 2026-12-05 | 新增扫描全能王 · 幸运大转盘插件适配 (`camscanner.plugin`) |
 | `v1.0.5` | 2026-08-21 | 新增龙湖天街 App 签到抽奖插件适配 (`lhtj.plugin`) |
