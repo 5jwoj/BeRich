@@ -19,6 +19,7 @@
 | **腾讯视频 VIP 签到** | VIP 每日签到领取 V力值，Cookie 一次抓取后自动续期，无人值守 | [`tenvideo.plugin`](./tenvideo.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/tenvideo.plugin` |
 | **龙湖天街 App 签到抽奖** | 日日签领取成长值/珑珠，内置随机时间防风控，自动扬剑珑珠抽奖 | [`lhtj.plugin`](./lhtj.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/lhtj.plugin` |
 | **扫描全能王 · 幸运大转盘** | 每日自动完成「看视频抽奖」幸运大转盘（每日最多 3 次，无需真看视频），奖品为云存储 / 优惠券 / VIP | [`camscanner.plugin`](./camscanner.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/camscanner.plugin` |
+| **高德地图 · 打车福利中心签到** | 打车「福利中心」每日签到领里程 + 会员成长值自动签到，通知带里程余额 | [`amap.plugin`](./amap.plugin) | `https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/amap.plugin` |
 
 ---
 
@@ -236,10 +237,40 @@
 
 ---
 
+## 8️⃣ 高德地图 · 打车福利中心签到 (`amap.plugin`)
+
+### 📌 功能特性
+- 🚕 **打车每日签到**：自动完成高德地图「打车 → 福利中心」每日签到，领取里程
+- ⭐ **成长值签到**：自动领取会员成长值（`growth-value/auto/receive`）
+- 🔁 **请求重放**：抓 Cookie 时记录 App 真实请求（会员卡 / 签到日历 / 成长值），签到时原样重放，风控风险更低
+- 📊 **余额播报**：签到通知附带当前里程余额
+- 🧩 **单脚本架构**：同一脚本兼任 Cookie 抓取（response + request）与签到任务（cron）
+
+### 🔧 BoxJS 参数对照（应用 ID：`paperclip.amap`）
+| 参数 Key | 名称 | 默认值 | 描述 |
+| :--- | :--- | :--- | :--- |
+| `amap_cookie` | Cookie 数据 | 自动抓取 | 登录态 `{ sessionid, adiu, userId }` |
+| `amap_replay` | 重放请求 | 自动抓取 | App 真实请求快照 `{ card, calendar, growth }`，签到时原样重发 |
+| `amap_clear` | 清除 Cookie | `false` | 设为 `true` 运行一次后清空已抓 Cookie 并自动复位，之后需重新抓取 |
+| `amap_debug` | 调试模式 | `false` | 开启后打印接口原始响应 |
+
+### 📖 使用方法
+1. 在 Loon 中添加并启用 `amap.plugin` 插件；
+2. 开启 Loon 的 **MITM** 并确保已信任证书；
+3. **抓取 Cookie（两步）**：
+   - 打开「高德地图」App → **打车** → 进入「福利中心」，抓登录 Cookie 与里程余额；
+   - 再进入「我的」页面，抓会员成长值签到请求；
+4. 每天 **09:10** 自动执行签到并推送里程余额。
+
+> **注意**：本插件使用 **Loon 新版 Script 语法**（`if … then script(…)`），需 **Loon 3.5.1 (983) 及以上** 版本；旧版本请使用主配置旧语法写法。
+
+---
+
 ## 📜 版本记录
 
 | 版本 | 日期 | 说明 |
 | :--- | :--- | :--- |
+| `v1.0.7` | 2026-12-11 | 新增高德地图 · 打车福利中心签到插件适配 (`amap.plugin`)，采用 Loon 新版 Script 语法 |
 | `v1.0.6` | 2026-12-05 | 新增扫描全能王 · 幸运大转盘插件适配 (`camscanner.plugin`) |
 | `v1.0.5` | 2026-08-21 | 新增龙湖天街 App 签到抽奖插件适配 (`lhtj.plugin`) |
 | `v1.0.4` | 2026-08-21 | 新增腾讯视频 VIP 签到插件适配 (`tenvideo.plugin`) |
