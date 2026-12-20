@@ -1,0 +1,26 @@
+#!name = 快手极速版 Cookie 抓取
+#!desc = 打开快手极速版（进入「去赚钱 / 任务中心」等 H5 页面）时，自动从请求头提取完整 Cookie（ks_ck，含 egid / kuaishou.api_st），保存到 Loon 变量，支持点通知复制与可选自动写入青龙面板。只读请求头，不改包、不注入。变量口径依据 yang7758258/ohhh_QL-Script 快手极速版文档整理。
+#!author = 5jwoj
+#!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/kuaishou
+#!version = 1.0.0
+#!date = 2026-12-21
+#!tag = 快手,极速版,抓包,Cookie,Loon
+#!type = normal
+#!system = iOS,iPadOS
+#!loon_version = 3.5.1(983)
+
+[Argument]
+enable = switch,true,tag=启用抓取,desc=总开关，关闭后不抓取
+notify = switch,true,tag=抓取成功通知,desc=仅在新 Cookie 或字段更全时提醒，重复请求不打扰
+copyOnTap = switch,true,tag=点通知复制 ks_ck,desc=点击「已抓取」通知时把完整 Cookie 写入剪贴板，方便粘贴到青龙
+qlUrl = input,"",type=string,tag=青龙地址（可选）,desc=如 http://192.168.1.10:5700 ，留空则只保存在本机 Loon
+qlUser = input,"",type=string,tag=青龙用户名（可选）,desc=用于调用青龙 API 自动写入环境变量
+qlPass = input,"",type=string,tag=青龙密码（可选）,desc=仅保存在本机 Loon 插件参数中
+
+[Script]
+request if ${enable} == true && ${url} ~= /^https?:\/\/([a-z0-9-]+\.)*(kuaishou|viviv)\.com(:\d+)?\//i then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/kuaishou/ks_ck_grab.js", {${enable}, ${notify}, ${copyOnTap}, ${qlUrl}, ${qlUser}, ${qlPass}}) with enable=${enable}, tag="快手 Cookie 抓取", timeout=25
+
+generic then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/kuaishou/ks_ck_status.js") with tag="快手 Cookie 状态", img_url="key.fill", timeout=15
+
+[Mitm]
+hostname = *.kuaishou.com, kuaishou.com, ppg.viviv.com
