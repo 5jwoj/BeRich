@@ -1,0 +1,26 @@
+#!name = 茉莉奶白（自动获取 CK 与签到）
+#!desc = 茉莉奶白小程序每日自动签到，天数阶梯奖励随签到自动发放并核对发放记录与下一档进度；活动 ID 按月自动获取；自动捕获并刷新登录态，打开茉莉奶白小程序一次即可自动获取或恢复登录态。改写自 TG@ZenMoFiShi 的 Quantumult X 脚本，感谢原作者！
+#!author = 5jwoj（Loon 改写） & 原作者 TG@ZenMoFiShi
+#!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/mlnb
+#!version = 1.0.0
+#!date = 2026-12-25
+#!tag = 茉莉奶白,签到,小程序,Loon
+#!type = normal
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+
+[Argument]
+enableCapture = switch,true,tag=自动抓取 CK,desc=开启后打开茉莉奶白小程序自动捕获与刷新登录态
+enableCron = switch,true,tag=启用定时签到,desc=开启后每日 08:25、12:25、20:25 自动签到与校验 CK
+
+[Script]
+response if ${enableCapture} == true && ${url} ~= /^https?:\/\/webapi\.qmai\.cn\/web\/account-center\/oauth\/(?:mini-app-login|bind-mobile)/ then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/mlnb/mlnb.js") with enable=${enableCapture}, requires_body=true, timeout=15, tag="茉莉奶白-登录响应抓CK"
+
+request if ${enableCapture} == true && ${url} ~= /^https?:\/\/webapi\.qmai\.cn\/web\/.*/ then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/mlnb/mlnb.js") with enable=${enableCapture}, requires_body=false, timeout=15, tag="茉莉奶白-请求头抓CK"
+
+cron "25 8,12,20 * * *" then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/mlnb/mlnb.js") with enable=${enableCron}, timeout=60, tag="茉莉奶白签到"
+
+generic then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/mlnb/mlnb.js") with tag="立即执行茉莉奶白签到", img_url="checkmark.circle.fill", timeout=60
+
+[Mitm]
+hostname = webapi.qmai.cn
