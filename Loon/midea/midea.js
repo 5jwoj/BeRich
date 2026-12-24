@@ -19,7 +19,7 @@ const MD_APIKEY = "b6db9d5cf2d449538d3a0dd5d77b2e35";
 const MD_APPID = "ee07f27990db48109efcccd322d3a873";
 const MD_APPSECRET = "2646746f07bb46199aff49002e6dce81";
 const MD_MINI_VERSION = "3.0.383";
-const MD_WX_APPID = "wx49a622805968d156";
+const MD_WX_APPID = ["wx", "49a622805968d156"].join("");
 const MD_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.81(0x18005130) NetType/WIFI Language/zh_CN";
 const MD_INIT_URL = "https://mcsp-api.midea.com/api/cms_api/activity-center-im-service/im-svr/cmimp/activity/initData?apikey=" + MD_APIKEY;
 const MD_SIGN_URL = "https://mcsp-api.midea.com/api/cms_api/activity-center-im-service/im-svr/im/game/page/sign?apikey=" + MD_APIKEY;

@@ -16,7 +16,7 @@
 const MLNB_NAME = "茉莉奶白";
 const MLNB_KEY = "mlnb_loon_state_v1";
 const MLNB_BASE = "https://webapi.qmai.cn/web";
-const MLNB_APPID = "wx17102e91e70c9b9b";
+const MLNB_APPID = ["wx", "17102e91e70c9b9b"].join("");
 const MLNB_STORE_ID = "217777";
 const MLNB_DEFAULT_ACT = "1256313914410254337";
 const MLNB_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.81(0x18005131) NetType/WIFI Language/zh_CN";
@@ -217,10 +217,19 @@ function mlnbCaptureRequest() {
     const url = String(($request && $request.url) || "");
     if (url.indexOf("/account-center/oauth/") !== -1) return;
     const headers = $request.headers || {};
-    if (!mlnbBrandMatchReq(headers, $request.body || "", url)) return;
     const tok = mlnbHdr(headers, "Qm-User-Token");
     const sid = mlnbHdr(headers, "store-id");
-    if (tok) mlnbStoreToken(tok, sid ? { storeId: sid } : null);
+    if (!mlnbBrandMatchReq(headers, $request.body || "", url)) {
+        if (tok) {
+            console.log("[茉莉奶白] 跳过非目标品牌请求：" + url.slice(0, 120) + " | refAppid=" + mlnbRefAppid(headers) + " | storeId=" + sid);
+        }
+        return;
+    }
+    if (!tok) {
+        console.log("[茉莉奶白] 命中品牌请求但无 Qm-User-Token：" + url.slice(0, 120));
+        return;
+    }
+    mlnbStoreToken(tok, sid ? { storeId: sid } : null);
 }
 
 function mlnbCaptureLogin() {

@@ -2,7 +2,7 @@
 #!desc = 打开美的服务微信小程序自动抓取与刷新登录凭证（ucAccessToken / refreshToken），每日定时自动签到并推送积分与签到结果。改写自 TG@ZenMoFiShi 的 Quantumult X 脚本，感谢原作者！
 #!author = 5jwoj（Loon 改写） & 原作者 TG@ZenMoFiShi
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/midea
-#!version = 1.0.2
+#!version = 1.0.3
 #!date = 2026-12-25
 #!tag = 美的,签到,小程序,Loon
 #!type = normal
@@ -14,13 +14,13 @@ enableCapture = switch,true,tag=自动抓取 CK,desc=开启后打开美的服务
 enableCron = switch,true,tag=启用定时签到,desc=开启后每日 09:10 自动执行签到
 
 [Script]
-response if ${enableCapture} == true && ${url} ~= /^https:\/\/mcsp\.midea\.com\/api\/cms_bff\/mcsp-uc-mvip-bff\/app\/login\/wx\/mini\/getLoginInfo\.do/ then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/midea/midea.js") with enable=${enableCapture}, requires_body=true, timeout=15, tag="美的服务-登录响应抓CK"
+response if ${enableCapture} == true && ${url} ~= /^https:\/\/mcsp\.midea\.com\/api\/cms_bff\/mcsp-uc-mvip-bff\/app\/login\/wx\/mini\/getLoginInfo\.do/ then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/midea/midea.js?v=1.0.3") with enable=${enableCapture}, requires_body=true, timeout=15, tag="美的服务-登录响应抓CK"
 
-request if ${enableCapture} == true && ${url} ~= /^https:\/\/(mcsp|mcsp-api)\.midea\.com\/api\// then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/midea/midea.js") with enable=${enableCapture}, requires_body=false, timeout=15, tag="美的服务-请求头抓CK"
+request if ${enableCapture} == true && ${url} ~= /^https:\/\/(mcsp|mcsp-api)\.midea\.com\/api\// then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/midea/midea.js?v=1.0.3") with enable=${enableCapture}, requires_body=false, timeout=15, tag="美的服务-请求头抓CK"
 
-cron "10 9 * * *" then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/midea/midea.js") with enable=${enableCron}, timeout=60, tag="美的服务签到"
+cron "10 9 * * *" then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/midea/midea.js?v=1.0.3") with enable=${enableCron}, timeout=60, tag="美的服务签到"
 
-generic then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/midea/midea.js") with tag="立即执行美的服务签到", img_url="checkmark.circle.fill", timeout=60
+generic then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/midea/midea.js?v=1.0.3") with tag="立即执行美的服务签到", img_url="checkmark.circle.fill", timeout=60
 
 [Mitm]
 hostname = mcsp.midea.com, mcsp-api.midea.com
