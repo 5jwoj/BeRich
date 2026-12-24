@@ -155,13 +155,15 @@ https://raw.githubusercontent.com/5jwoj/BeRich/main/boxjs/BeRich_Loon.boxjs.json
 
 ### 不弹通知的三步定位
 
+0. **先确认插件已是 1.0.2 且 Loon 没在用缓存脚本**：插件详情页版本应为 `1.0.2`；v1.0.2 把脚本地址改成 `shangou_ck.js?v=102` 以破除 Loon 的远程脚本缓存（旧版缓存会让「检查抓取状态」跑了旧脚本而毫无反应）。若仍显示旧版，请删除插件后重新粘贴安装链接。
 1. **运行「检查抓取状态」**：Loon →「配置」→「插件」→「淘宝闪购 · 自动取CK」→ 找到 `检查抓取状态`（generic 动作）点击运行。
    - 弹「**尚无命中记录**」→ 脚本从没被触发，继续第 2、3 步；
    - 弹「**最近命中 X 分钟前**」→ 触发正常，看通知里的 Cookie 长度 / 缺字段 / 配置是否配齐，对照上表处理。
 2. **Safari 触发测试**：保持 Loon 开启，用 Safari 打开 `https://waimai-guide.ele.me/h5/`。
    - 应立刻弹 `闪购取CK · 累积中（0 字符）还缺 SID、cookie2、unb` → 说明插件规则 + MITM 正常，问题在淘宝 App 内流量/入口（不是幸运星页、或页面域名变了）；
    - Safari 也没通知 → 检查：Loon 的 MITM 开关是否打开、证书是否在系统里「信任」、插件 MITM 主机名是否含 `waimai-guide.ele.me`、插件是否启用、Loon 是否 ≥ 3.5.1(983)。
-3. **看 Loon 日志**：Loon →「日志」，打开活动页后搜 `waimai-guide.ele.me`。
+3. **看 Loon 日志**：Loon →「日志」，打开活动页后搜 `waimai-guide.ele.me`；同时看「脚本日志」里有没有 `[闪购取CK] 启动 1.0.2-loon`（点状态动作则显示 `启动 1.0.2-loon · 手动状态动作`）。
+   - 连「启动」都没有 → 脚本没被下载/执行（远程脚本拉取失败或插件脚本条目无效），检查能否在 Safari 打开 `https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js?v=102`；
    - 完全没有这条请求 → App 没走这个域名（页面入口不对或请求没经过 Loon）；
    - 有请求但没有「脚本执行」记录 → 规则/MITM 未生效（回到第 2 步）；
    - 有脚本执行但无通知 → 查看是否有脚本下载失败（`raw.githubusercontent.com` 被网络阻断时会出现，可告知我换镜像地址）。
@@ -170,7 +172,7 @@ https://raw.githubusercontent.com/5jwoj/BeRich/main/boxjs/BeRich_Loon.boxjs.json
 
 ## 📂 文件说明
 
-- `shangou_ck.plugin`：Loon 插件（7 个 `[Argument]` 参数 + response 头规则 + `检查抓取状态` 手动动作 + MITM，v1.0.1）
+- `shangou_ck.plugin`：Loon 插件（7 个 `[Argument]` 参数 + response 头规则 + `检查抓取状态` 手动动作 + MITM，v1.0.2）
 - `shangou_ck.js`：Loon 脚本（抓取 / 累积 / 校验 / 去重 / 青龙 / Webhook）
 - `README.md`：本说明
 - 本地开发资产（未推送仓库）：`tests/run_tests.js`（Node 模拟 Loon 运行时 32 例）
