@@ -2,7 +2,7 @@
 #!desc = 打开淘宝 App（淘宝闪购 → 幸运星页）或淘宝闪购/饿了么 App 活动页时，自动抓取并多域累积登录态（SID / cookie2 / unb / x-umt 等），同步到青龙面板或 Webhook。只读请求/响应头，不改包、不发业务请求。改写自 yang7758258/ohhh_QL-Script，感谢原作者！
 #!author = 5jwoj（Loon 改写） & 原作者 yang7758258
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/shangou
-#!version = 1.1.1
+#!version = 1.1.2
 #!date = 2026-12-24
 #!tag = 淘宝闪购,饿了么,青龙,Cookie,Loon
 #!type = normal

@@ -40,7 +40,7 @@ var CONFIG = {
  * 1. 常量
  * ================================================================== */
 
-var VERSION = '1.0.0';
+var VERSION = '1.1.2';
 
 // 抓取域名：与同步侧解耦——换 App 版本只影响这里的 host/路径，不影响推送逻辑
 var CAPTURE_HOST = 'waimai-guide.ele.me';
@@ -587,6 +587,7 @@ function shouldPush(hit) {
   var hash = identityHash(hit);
   var full = fnv1a(hit.cookie);
   if (!last) return { push: true, why: '首次抓取', id: id, hash: hash, full: full };
+  if (last.v !== VERSION) return { push: true, why: '格式升级重推', id: id, hash: hash, full: full };
   if (last.hash !== hash) return { push: true, why: '身份变化（SID/设备令牌）', id: id, hash: hash, full: full };
   if (last.full === full) return { push: false, why: 'Cookie 与上次一致', id: id };
   if (CONFIG.interval > 0 && now - (last.at || 0) < CONFIG.interval * 1000) {
@@ -599,7 +600,7 @@ function shouldPush(hit) {
 }
 
 function markPushed(id, hash, full) {
-  writeStore(JSON.stringify({ hash: hash, full: full, at: Date.now() }), K_LAST + id);
+  writeStore(JSON.stringify({ v: VERSION, hash: hash, full: full, at: Date.now() }), K_LAST + id);
 }
 
 /* ==================================================================
@@ -674,7 +675,7 @@ function qlForgetToken() {
   writeStore('', K_TOKEN);
 }
 
-// 按 unb 合并：保留别人的账号，只替换/追加当前这条
+// 按 unb 合并：保留别人的账号，只替换/追加当前这条，并自动清理因 & 切碎的无效残片
 function mergeAccountLine(existing, line, unb) {
   var cur = String(existing || '').trim();
   if (!cur) return line;
@@ -684,6 +685,7 @@ function mergeAccountLine(existing, line, unb) {
   for (var i = 0; i < parts.length; i++) {
     var t = parts[i].trim();
     if (!t) continue;
+    if (!/(unb=|SID=)/.test(t)) continue;
     var m = /unb=(\d+)/.exec(t);
     var tUnb = m ? m[1] : '';
     if (unb && tUnb === unb) {
@@ -693,7 +695,7 @@ function mergeAccountLine(existing, line, unb) {
     out.push(t);
   }
   if (!replaced) out.push(line);
-  return out.join('&');
+  return out.join('\n');
 }
 
 function qlUpsert(line, unb, cb) {
@@ -787,10 +789,11 @@ function maskUnb(unb) {
 function buildLine(hit) {
   var unb = unbOf(hit);
   var alias = '闪购' + (unb ? maskUnb(unb) : '');
-  var cookie = String(hit.cookie || '').replace(/[\r\n]+/g, ' ').replace(/#/g, '%23');
-  var umt = String(hit.device['x-umt'] || '').replace(/#/g, '%23');
-  var utdid = String(hit.device['x-utdid'] || '').replace(/#/g, '%23');
-  var eleUa = String(hit.device['x-ele-ua'] || '').replace(/#/g, '%23');
+  // shangou_daily.js 按 [\n&]+ 拆分多账号，必须把 Cookie / 令牌里的 & 转义为 %26（如 uc1/uc3 内部含 &）
+  var cookie = String(hit.cookie || '').replace(/[\r\n]+/g, ' ').replace(/#/g, '%23').replace(/&/g, '%26');
+  var umt = String(hit.device['x-umt'] || '').replace(/#/g, '%23').replace(/&/g, '%26');
+  var utdid = String(hit.device['x-utdid'] || '').replace(/#/g, '%23').replace(/&/g, '%26');
+  var eleUa = String(hit.device['x-ele-ua'] || '').replace(/#/g, '%23').replace(/&/g, '%26');
   return alias + '#' + cookie + '#' + umt + '#' + utdid + '#' + eleUa;
 }
 
