@@ -1,0 +1,30 @@
+#!name = 淘宝闪购 Cookie 抓取
+#!desc = 打开淘宝 App（淘宝闪购 → 幸运星页）时，自动抓取登录态（SID / cookie2 / unb / x-umt 等）并同步到青龙面板或 Webhook。只读请求/响应头，不改包、不发业务请求。改写自 yang7758258/ohhh_QL-Script，感谢原作者！
+#!author = 5jwoj（Loon 改写） & 原作者 yang7758258
+#!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/shangou
+#!version = 1.0.0
+#!date = 2026-12-24
+#!tag = 淘宝闪购,饿了么,青龙,Cookie,Loon
+#!type = normal
+#!system = iOS,iPadOS
+#!loon_version = 3.5.1(983)
+
+[Argument]
+enable = switch,true,tag=总开关,desc=关闭后不执行抓取与推送
+mode = select,"ql","http","both",type=string,tag=同步方式,desc=ql=写青龙环境变量；http=发Webhook；both=两边都发
+qlUrl = input,"",type=string,tag=青龙地址,desc=青龙面板根地址，不要带结尾斜杠（如 http://192.168.1.2:5700）
+qlId = input,"",type=string,tag=青龙 Client ID,desc=青龙应用设置 → 新建应用（权限只勾「环境变量」）
+qlSecret = input,"",type=string,tag=青龙 Client Secret,desc=同一应用的 Client Secret，仅保存在本机 Loon 插件参数中
+qlName = input,"SHANGOU_CK",type=string,tag=写入的变量名,desc=与青龙签到脚本读取的变量名一致，一般不用改
+qlMode = select,"merge","replace",type=string,tag=多账号写入方式,desc=merge=按 unb 合并保留其他账号；replace=整条覆盖
+hook = input,"",type=string,tag=Webhook 地址（可选）,desc=同步方式含 http 时必填
+hookToken = input,"",type=string,tag=Webhook 令牌（可选）,desc=将放入请求头 X-SGQX-Token
+interval = input,180,type=number,tag=附属字段最小间隔（秒）,desc=_m_h5_tk / tfstk 轮转时不重复推送的窗口
+refreshHours = input,6,type=number,tag=全量刷新周期（小时）,desc=身份未变时定期推送完整 Cookie 的周期
+alert = select,1,0,type=number,tag=异常通知,desc=1=抓取不合格或同步失败时弹通知；0=静默
+
+[Script]
+response if ${enable} == true && ${url} ~= /^https:\/\/waimai-guide\.ele\.me\/h5\// then script("https://raw.githubusercontent.com/yang7758258/ohhh_QL-Script/main/shangou_qx_ck.js", {${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${qlName}, ${qlMode}, ${hook}, ${hookToken}, ${interval}, ${refreshHours}, ${alert}}) with enable=${enable}, requires_body=false, timeout=20, tag="淘宝闪购 Cookie 抓取"
+
+[Mitm]
+hostname = waimai-guide.ele.me
