@@ -36,7 +36,7 @@
  * 0. 常量
  * ================================================================== */
 
-var VERSION = '1.0.1-loon';
+var VERSION = '1.0.2-loon';
 
 // 抓取域名（与同步侧解耦）
 var CAPTURE_HOST = 'waimai-guide.ele.me';
@@ -785,6 +785,7 @@ function showStatus() {
     lines.push('3) 淘宝 App → 淘宝闪购 → 幸运星/免单活动页停 2–3 秒；');
     lines.push('4) 快速验证：Safari 打开 https://waimai-guide.ele.me/h5/ ，应立刻弹「累积中」通知；若 Safari 有、淘宝没有，说明 App 内该页未走这个域名。');
     lines.push(cfgLine);
+    logLine('状态：尚无命中记录 · ' + cfgLine);
     notify('闪购取CK · 状态', '尚无命中记录', lines.join('\n'));
     return;
   }
@@ -803,6 +804,7 @@ function showStatus() {
     lines.push('累积碎片：无（已推送清空或尚未写入）');
   }
   lines.push(cfgLine);
+  logLine('状态：' + lines.join(' / '));
   notify('闪购取CK · 状态', '最近命中 ' + ago, lines.join('\n'));
 }
 
@@ -831,6 +833,10 @@ function main() {
   try {
     var req = (typeof $request !== 'undefined') ? $request : null;
     var res = (typeof $response !== 'undefined') ? $response : null;
+    // 启动痕迹：即使通知被系统关闭，也能在 Loon「日志 → 脚本日志」确认脚本是否真的被执行
+    try {
+      logLine('启动 ' + VERSION + (req && req.url ? (' · ' + hostOf(req.url) + pathOf(req.url)) : ' · 手动状态动作'));
+    } catch (eLog) { /* 忽略 */ }
 
     // 手动「检查抓取状态」动作（generic）：无请求上下文时输出最近一次命中摘要
     if (!req) {

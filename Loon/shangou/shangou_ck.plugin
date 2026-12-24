@@ -2,7 +2,7 @@
 #!desc = 打开淘宝 App 进入淘宝闪购（幸运星 / 免单）活动页时，自动从 waimai-guide.ele.me 的 H5 请求中提取完整登录态（SID / cookie2 / unb + x-umt 真机令牌 + Set-Cookie），按账号合并写入青龙环境变量 SHANGOU_CK，或推送 Webhook。只读头部、原样放行、不改包。改写自 yang7758258/ohhh_QL-Script 的 QX 脚本。
 #!author = 5jwoj（Loon 改写）& 原作者 yang7758258
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/shangou
-#!version = 1.0.1
+#!version = 1.0.2
 #!date = 2026-12-24
 #!tag = 淘宝闪购,饿了么,Cookie,青龙,Loon
 #!type = normal
@@ -19,8 +19,8 @@ hook = input,"",type=string,tag=Webhook 地址（可选）,desc=同步方式含 
 hookToken = input,"",type=string,tag=Webhook 令牌（可选）,desc=会放进请求头 X-SGQX-Token
 
 [Script]
-response if ${url} ~= /^https?:\/\/waimai-guide\.ele\.me\/h5\// then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js", {${enable}, ${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${hook}, ${hookToken}}) with tag="淘宝闪购取CK", requires_body=false, timeout=30
-generic then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js", {${enable}, ${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${hook}, ${hookToken}}) with tag="检查抓取状态", timeout=30
+response if ${url} ~= /^https?:\/\/waimai-guide\.ele\.me\/h5\// then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js?v=102", {${enable}, ${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${hook}, ${hookToken}}) with tag="淘宝闪购取CK", requires_body=false, timeout=30
+generic then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js?v=102", {${enable}, ${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${hook}, ${hookToken}}) with tag="检查抓取状态", timeout=30
 
 [Mitm]
 hostname = waimai-guide.ele.me
