@@ -1,0 +1,25 @@
+#!name = 淘宝闪购 · 自动取CK
+#!desc = 打开淘宝 App 进入淘宝闪购（幸运星 / 免单）活动页时，自动从 waimai-guide.ele.me 的 H5 请求中提取完整登录态（SID / cookie2 / unb + x-umt 真机令牌 + Set-Cookie），按账号合并写入青龙环境变量 SHANGOU_CK，或推送 Webhook。只读头部、原样放行、不改包。改写自 yang7758258/ohhh_QL-Script 的 QX 脚本。
+#!author = 5jwoj（Loon 改写）& 原作者 yang7758258
+#!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/shangou
+#!version = 1.0.0
+#!date = 2026-12-24
+#!tag = 淘宝闪购,饿了么,Cookie,青龙,Loon
+#!type = normal
+#!system = iOS, iPadOS
+#!loon_version = 3.5.1(983)
+
+[Argument]
+enable = switch,true,tag=总开关,desc=关闭后脚本只放行请求，不抓取也不推送
+mode = input,"",type=string,tag=同步方式（留空=自动）,desc=ql 写青龙 / http 发 Webhook / both 两边都发；留空时填了青龙三项按 ql 处理，也可在 BoxJS 设置
+qlUrl = input,"",type=string,tag=青龙面板地址,desc=例如 http://192.168.1.10:5700（不要带结尾斜杠）；留空则读 BoxJS 或仅本机抓取
+qlId = input,"",type=string,tag=青龙 Client ID,desc=青龙面板「应用设置」新建应用，权限只勾选「环境变量」
+qlSecret = input,"",type=string,tag=青龙 Client Secret,desc=同一应用的 Client Secret；明文保存在本机 Loon 插件参数中
+hook = input,"",type=string,tag=Webhook 地址（可选）,desc=同步方式含 http 时使用，例如 https://example.com/sgqx
+hookToken = input,"",type=string,tag=Webhook 令牌（可选）,desc=会放进请求头 X-SGQX-Token
+
+[Script]
+response if ${url} ~= /^https?:\/\/waimai-guide\.ele\.me\/h5\// then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js", {${enable}, ${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${hook}, ${hookToken}}) with tag="淘宝闪购取CK", requires_body=false, timeout=30
+
+[Mitm]
+hostname = waimai-guide.ele.me

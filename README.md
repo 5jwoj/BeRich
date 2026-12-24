@@ -22,6 +22,7 @@
 | [**pdd (拼多多果园)**](./pdd_orchard.js) | 拼多多果园自动抓取 Cookie，自动签到、浇水领水滴与偷好友水滴。 | Quantumult X |
 | [**Loon (拼多多打卡)**](./Loon) | 拼多多百亿补贴会员页自动获取 CK，每日定时自动签到打卡并推送结果。 | Loon |
 | [**Loon/kuaishou (快手极速版)**](./Loon/kuaishou) | 打开快手极速版「去赚钱 / 任务中心」自动提取完整 Cookie（`ks_ck`，含 `egid`），点通知复制或自动写入青龙面板。 | Loon |
+| [**Loon/shangou (淘宝闪购取CK)**](./Loon/shangou) | 打开淘宝闪购 / 饿了么活动页自动提取完整登录态（`SID/cookie2/unb` + `x-umt` 真机令牌），按账号合并写入青龙 `SHANGOU_CK` 或推送 Webhook。 | Loon |
 | [**paperclip (WPS/QQ音乐/小米商城)**](./paperclip) | 适配并封装 Paperclip 系列脚本为 Loon 插件（WPS、QQ音乐、小米商城米金与抽奖）。 | Loon |
 
 ---

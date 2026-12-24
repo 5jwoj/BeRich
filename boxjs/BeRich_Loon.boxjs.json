@@ -397,6 +397,138 @@
                 }
             ],
             "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/zeeho/zeeho_ck_sync_loon.js"
+        },
+        {
+            "id": "shangou.ck.loon",
+            "name": "淘宝闪购取CK (Loon)",
+            "keys": [
+                "sg_loon_enable",
+                "sg_loon_mode",
+                "sg_loon_qlurl",
+                "sg_loon_qlid",
+                "sg_loon_qlsecret",
+                "sg_loon_qlname",
+                "sg_loon_qlmode",
+                "sg_loon_hook",
+                "sg_loon_hooktoken",
+                "sg_loon_interval",
+                "sg_loon_refreshhours",
+                "sg_loon_alert"
+            ],
+            "author": "@5jwoj",
+            "repo": "https://github.com/5jwoj/BeRich/tree/main/Loon/shangou",
+            "icons": [],
+            "descs_html": [
+                "<h4 align=\"center\">Loon 版 · 淘宝闪购 / 饿了么 活动页自动取 CK 并同步到青龙</h4>",
+                "<p>打开淘宝 App 进入淘宝闪购（幸运星 / 免单）活动页，Loon 自动从 <code>waimai-guide.ele.me</code> 的 H5 请求中提取完整登录态（<code>SID / cookie2 / unb</code> + <code>x-umt / x-utdid / x-ele-ua</code> + 响应 Set-Cookie <code>_m_h5_tk / tfstk</code>），按账号合并写入青龙环境变量 <code>SHANGOU_CK</code>（格式：<code>闪购12***90#Cookie#x-umt#x-utdid#x-ele-ua</code>），也可推送 Webhook。只读头部、原样放行、不改包。</p>",
+                "<p>改写自 <a href=\"https://github.com/yang7758258/ohhh_QL-Script\">yang7758258/ohhh_QL-Script</a> 的 Quantumult X 脚本 <code>shangou_qx_ck.js</code>，逻辑与安全策略沿用原作者。</p>",
+                "<hr>",
+                "<p><b>使用步骤：</b></p>",
+                "<ol><li>在 Loon 中安装插件：<a href=\"https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.plugin\">shangou_ck.plugin</a></li><li>最简单：在 Loon 插件参数里填青龙地址 / Client ID / Client Secret；或在本面板下方填写（插件参数非空项优先）</li><li>确保 Loon 开启 MitM 并已信任证书（域名：<code>waimai-guide.ele.me</code>）</li><li>打开淘宝 App → 淘宝闪购 → 幸运星 / 免单活动页，停留 2-3 秒</li><li>收到「闪购取CK · 已同步 12***90」通知即成功，到青龙确认 <code>SHANGOU_CK</code> 已更新</li></ol>",
+                "<p><b>高级项：</b>同步方式（ql / http / both）、写入变量名、多账号合并/覆盖、Webhook 地址与令牌、附属字段最小间隔（默认 180 秒）、全量刷新周期（默认 6 小时）均可在下方调整。</p>",
+                "<p align=\"center\">使用说明请查看 <a href=\"https://github.com/5jwoj/BeRich/blob/main/Loon/shangou/README.md\">README.md</a></p>"
+            ],
+            "settings": [
+                {
+                    "id": "sg_loon_enable",
+                    "name": "总开关",
+                    "val": true,
+                    "type": "boolean",
+                    "desc": "关闭后脚本只放行请求，不抓取也不推送（Loon 插件参数的总开关也同时生效）"
+                },
+                {
+                    "id": "sg_loon_mode",
+                    "name": "同步方式",
+                    "val": "ql",
+                    "type": "selects",
+                    "items": [
+                        "ql",
+                        "http",
+                        "both"
+                    ],
+                    "desc": "ql = 写青龙环境变量；http = 发 Webhook；both = 两边都发。插件参数里填了 mode 时以插件参数为准"
+                },
+                {
+                    "id": "sg_loon_qlurl",
+                    "name": "青龙面板地址",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "http://192.168.1.10:5700",
+                    "desc": "青龙面板根地址（含端口，不要带结尾斜杠）；Loon 插件参数里填了则优先"
+                },
+                {
+                    "id": "sg_loon_qlid",
+                    "name": "青龙 Client ID",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "应用设置 → 新建应用 → Client ID",
+                    "desc": "权限只需勾选「环境变量」；Loon 插件参数里填了则优先"
+                },
+                {
+                    "id": "sg_loon_qlsecret",
+                    "name": "青龙 Client Secret",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "同一应用的 Client Secret",
+                    "desc": "只保存在你本机 Loon / BoxJS，不会随订阅外发；Loon 插件参数里填了则优先"
+                },
+                {
+                    "id": "sg_loon_qlname",
+                    "name": "写入的变量名",
+                    "val": "SHANGOU_CK",
+                    "type": "text",
+                    "desc": "与青龙签到脚本读取的名字一致，一般不用改"
+                },
+                {
+                    "id": "sg_loon_qlmode",
+                    "name": "多账号写入方式",
+                    "val": "merge",
+                    "type": "selects",
+                    "items": [
+                        "merge",
+                        "replace"
+                    ],
+                    "desc": "merge = 按 unb 合并、保留其它账号；replace = 整条覆盖"
+                },
+                {
+                    "id": "sg_loon_hook",
+                    "name": "Webhook 地址",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "https://example.com/sgqx",
+                    "desc": "同步方式含 http 时使用；Loon 插件参数里填了则优先"
+                },
+                {
+                    "id": "sg_loon_hooktoken",
+                    "name": "Webhook 令牌",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "可留空",
+                    "desc": "会放进请求头 X-SGQX-Token；Loon 插件参数里填了则优先"
+                },
+                {
+                    "id": "sg_loon_interval",
+                    "name": "附属字段最小间隔（秒）",
+                    "val": 180,
+                    "type": "number",
+                    "desc": "_m_h5_tk / tfstk 等附属字段轮转时不重复推送的窗口；0 = 关闭该窗口限制"
+                },
+                {
+                    "id": "sg_loon_refreshhours",
+                    "name": "全量刷新周期（小时）",
+                    "val": 6,
+                    "type": "number",
+                    "desc": "身份没变时，每隔多久推一次完整 Cookie；0 = 关闭定期刷新"
+                },
+                {
+                    "id": "sg_loon_alert",
+                    "name": "异常通知",
+                    "val": true,
+                    "type": "boolean",
+                    "desc": "开启：抓取不合格、未配置通道、同步失败时通知；关闭则静默（仅跳过这些提示，成功同步通知仍会发）"
+                }
+            ],
+            "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js"
         }
     ]
 }
