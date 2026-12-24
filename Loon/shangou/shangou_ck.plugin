@@ -1,8 +1,8 @@
 #!name = 淘宝闪购 Cookie 抓取
-#!desc = 打开淘宝 App（淘宝闪购 → 幸运星页）时，自动抓取登录态（SID / cookie2 / unb / x-umt 等）并同步到青龙面板或 Webhook。只读请求/响应头，不改包、不发业务请求。改写自 yang7758258/ohhh_QL-Script，感谢原作者！
+#!desc = 打开淘宝 App（淘宝闪购 → 幸运星页）或淘宝闪购/饿了么 App 活动页时，自动抓取并多域累积登录态（SID / cookie2 / unb / x-umt 等），同步到青龙面板或 Webhook。只读请求/响应头，不改包、不发业务请求。改写自 yang7758258/ohhh_QL-Script，感谢原作者！
 #!author = 5jwoj（Loon 改写） & 原作者 yang7758258
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/shangou
-#!version = 1.0.0
+#!version = 1.1.0
 #!date = 2026-12-24
 #!tag = 淘宝闪购,饿了么,青龙,Cookie,Loon
 #!type = normal
@@ -23,8 +23,19 @@ interval = input,180,type=number,tag=附属字段最小间隔（秒）,desc=_m_h
 refreshHours = input,6,type=number,tag=全量刷新周期（小时）,desc=身份未变时定期推送完整 Cookie 的周期
 alert = select,1,0,type=number,tag=异常通知,desc=1=抓取不合格或同步失败时弹通知；0=静默
 
+[Rule]
+# 屏蔽目标 H5/MTOP 域名的 QUIC (UDP 443)，强制回落到 HTTPS TCP 以便 Loon MITM 解密
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN-SUFFIX,ele.me)),REJECT
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN,h5api.m.taobao.com)),REJECT
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN,acs.m.taobao.com)),REJECT
+AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN,guide-acs.m.taobao.com)),REJECT
+
 [Script]
-response if ${enable} == true && ${url} ~= /^https:\/\/waimai-guide\.ele\.me\/h5\// then script("https://raw.githubusercontent.com/yang7758258/ohhh_QL-Script/main/shangou_qx_ck.js", {${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${qlName}, ${qlMode}, ${hook}, ${hookToken}, ${interval}, ${refreshHours}, ${alert}}) with enable=${enable}, requires_body=false, timeout=20, tag="淘宝闪购 Cookie 抓取"
+response if ${enable} == true && ${url} ~= /^https:\/\/([a-z0-9-]+\.)?ele\.me\//i then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js", {${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${qlName}, ${qlMode}, ${hook}, ${hookToken}, ${interval}, ${refreshHours}, ${alert}}) with enable=${enable}, requires_body=false, timeout=20, tag="淘宝闪购 Cookie 抓取(ele.me)"
+
+response if ${enable} == true && ${url} ~= /^https:\/\/(h5api\.m|acs\.m|guide-acs\.m)\.taobao\.com\//i then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js", {${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${qlName}, ${qlMode}, ${hook}, ${hookToken}, ${interval}, ${refreshHours}, ${alert}}) with enable=${enable}, requires_body=false, timeout=20, tag="淘宝闪购 Cookie 抓取(taobao)"
+
+generic then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck_status.js") with tag="淘宝闪购 CK 状态", img_url="key.fill", timeout=15
 
 [Mitm]
-hostname = waimai-guide.ele.me
+hostname = waimai-guide.ele.me, h5api.m.ele.me, mtop.ele.me, h5.ele.me, acs.m.ele.me, restapi.ele.me, h5api.m.taobao.com, acs.m.taobao.com, guide-acs.m.taobao.com
