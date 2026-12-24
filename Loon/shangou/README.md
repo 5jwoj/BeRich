@@ -37,7 +37,9 @@ https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.plug
 https://www.nsloon.com/openloon/import?plugin=https%3A%2F%2Fraw.githubusercontent.com%2F5jwoj%2FBeRich%2Fmain%2FLoon%2Fshangou%2Fshangou_ck.plugin
 ```
 
-安装后请确认：**插件已启用**、**MITM 已开启**、**CA 证书已安装并在系统「证书信任设置」中信任**（MITM 域名：`waimai-guide.ele.me`）。
+安装后请确认：**Loon ≥ 3.5.1(983)**、**插件已启用**、**MITM 已开启**、**CA 证书已安装并在系统「证书信任设置」中信任**（MITM 域名：`waimai-guide.ele.me`，启用插件后会自动并入 Loon 的 MITM 主机名）。
+
+插件详情页除抓取规则外，还有一个手动动作 **「检查抓取状态」**：点运行会弹通知，告诉你最近一次命中时间 / Cookie 长度 / 缺什么 / 配置是否齐全，用于 30 秒定位问题。
 
 ---
 
@@ -142,7 +144,7 @@ https://raw.githubusercontent.com/5jwoj/BeRich/main/boxjs/BeRich_Loon.boxjs.json
 
 | 现象 | 原因 / 处理 |
 | :--- | :--- |
-| 一直没通知 | ① MITM 没开或证书没信任；② 没在**淘宝 App** 内的闪购活动页停留；③ 插件未启用 |
+| 一直没通知 | 先做下面「不弹通知的三步定位」；最常见是 MITM 没开/证书没信任，或没真正进入活动页 |
 | 「累积中…还缺 cookie2、unb」 | 抓到的是小程序通道或不完整请求，必须用**淘宝 App**打开活动页，并在 App 内多逛一两个页面 |
 | 「已抓到…还没配置同步通道」 | 在 Loon 插件参数填青龙三项，或在 BoxJS「淘宝闪购取CK (Loon)」填；配好后重新打开一次活动页 |
 | 「同步失败…连接青龙失败」 | 手机访问不到青龙：内网用内网 IP，外网用公网域名/反代 |
@@ -151,14 +153,27 @@ https://raw.githubusercontent.com/5jwoj/BeRich/main/boxjs/BeRich_Loon.boxjs.json
 | 变量没变化 | 去重生效：同 Cookie 不推；换号或等 6 小时全量刷新 |
 | 想手动重抓 | 在 Loon 插件里把它停用再启用，或清除 Loon 对应持久化键 `sgqx.last.<unb>` |
 
+### 不弹通知的三步定位
+
+1. **运行「检查抓取状态」**：Loon →「配置」→「插件」→「淘宝闪购 · 自动取CK」→ 找到 `检查抓取状态`（generic 动作）点击运行。
+   - 弹「**尚无命中记录**」→ 脚本从没被触发，继续第 2、3 步；
+   - 弹「**最近命中 X 分钟前**」→ 触发正常，看通知里的 Cookie 长度 / 缺字段 / 配置是否配齐，对照上表处理。
+2. **Safari 触发测试**：保持 Loon 开启，用 Safari 打开 `https://waimai-guide.ele.me/h5/`。
+   - 应立刻弹 `闪购取CK · 累积中（0 字符）还缺 SID、cookie2、unb` → 说明插件规则 + MITM 正常，问题在淘宝 App 内流量/入口（不是幸运星页、或页面域名变了）；
+   - Safari 也没通知 → 检查：Loon 的 MITM 开关是否打开、证书是否在系统里「信任」、插件 MITM 主机名是否含 `waimai-guide.ele.me`、插件是否启用、Loon 是否 ≥ 3.5.1(983)。
+3. **看 Loon 日志**：Loon →「日志」，打开活动页后搜 `waimai-guide.ele.me`。
+   - 完全没有这条请求 → App 没走这个域名（页面入口不对或请求没经过 Loon）；
+   - 有请求但没有「脚本执行」记录 → 规则/MITM 未生效（回到第 2 步）；
+   - 有脚本执行但无通知 → 查看是否有脚本下载失败（`raw.githubusercontent.com` 被网络阻断时会出现，可告知我换镜像地址）。
+
 ---
 
 ## 📂 文件说明
 
-- `shangou_ck.plugin`：Loon 插件（7 个 `[Argument]` 参数 + response 头规则 + MITM）
+- `shangou_ck.plugin`：Loon 插件（7 个 `[Argument]` 参数 + response 头规则 + `检查抓取状态` 手动动作 + MITM，v1.0.1）
 - `shangou_ck.js`：Loon 脚本（抓取 / 累积 / 校验 / 去重 / 青龙 / Webhook）
 - `README.md`：本说明
-- 本地开发资产（未推送仓库）：`tests/run_tests.js`（Node 模拟 Loon 运行时 29 例）
+- 本地开发资产（未推送仓库）：`tests/run_tests.js`（Node 模拟 Loon 运行时 32 例）
 - BoxJS 面板：见 `boxjs/BeRich_Loon.boxjs.json` 里的「淘宝闪购取CK (Loon)」
 
 ---

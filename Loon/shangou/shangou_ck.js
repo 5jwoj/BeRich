@@ -36,7 +36,7 @@
  * 0. 常量
  * ================================================================== */
 
-var VERSION = '1.0.0-loon';
+var VERSION = '1.0.1-loon';
 
 // 抓取域名（与同步侧解耦）
 var CAPTURE_HOST = 'waimai-guide.ele.me';
@@ -133,7 +133,9 @@ function httpRequest(opts, cb) {
     clear();
     cb(err, res);
   }
-  timer = setTimeout(function () { once(new Error('请求超时')); }, HTTP_TIMEOUT_MS);
+  try {
+    timer = setTimeout(function () { once(new Error('请求超时')); }, HTTP_TIMEOUT_MS);
+  } catch (e) { timer = null; }
 
   var method = String(opts.method || 'GET').toLowerCase();
   var fn = (typeof $httpClient !== 'undefined' && $httpClient && typeof $httpClient[method] === 'function')
@@ -756,6 +758,54 @@ function buildLine(hit) {
   return alias + '#' + cookie + '#' + umt + '#' + utdid + '#' + eleUa;
 }
 
+// 手动状态动作（generic）：输出最近一次命中摘要与排查提示，不含任何登录态原文
+function agoText(ms) {
+  var s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return s + ' 秒前';
+  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
+  if (s < 86400) return Math.floor(s / 3600) + ' 小时前';
+  return Math.floor(s / 86400) + ' 天前';
+}
+
+function showStatus() {
+  var lines = [];
+  var dbg = null;
+  try { dbg = JSON.parse(readStore(K_DEBUG) || 'null'); } catch (e) { dbg = null; }
+
+  var ch = [];
+  if (CONFIG.qlUrl && CONFIG.qlId && CONFIG.qlSecret) ch.push('青龙已配齐');
+  else ch.push('青龙未配齐');
+  if (CONFIG.hook) ch.push('Webhook 已配置');
+  var cfgLine = '配置：方式 ' + (CONFIG.mode || '未启用') + ' · ' + ch.join(' / ') + ' · 异常通知' + (CONFIG.alert ? '开' : '关');
+
+  if (!dbg || !dbg.at) {
+    lines.push('还没有任何命中记录，按顺序检查：');
+    lines.push('1) Loon 已开启 MITM（HTTPS 解密），证书已安装并信任；');
+    lines.push('2) 插件已启用，且详情里 MITM 主机名含 waimai-guide.ele.me；');
+    lines.push('3) 淘宝 App → 淘宝闪购 → 幸运星/免单活动页停 2–3 秒；');
+    lines.push('4) 快速验证：Safari 打开 https://waimai-guide.ele.me/h5/ ，应立刻弹「累积中」通知；若 Safari 有、淘宝没有，说明 App 内该页未走这个域名。');
+    lines.push(cfgLine);
+    notify('闪购取CK · 状态', '尚无命中记录', lines.join('\n'));
+    return;
+  }
+
+  var ago = agoText(Date.now() - Number(dbg.at || 0) * 1000);
+  lines.push('最近命中：' + ago + ' · ' + (dbg.host || '-') + (dbg.path || ''));
+  lines.push('Cookie 长度 ' + (dbg.len || 0) + ' · ' + (dbg.ready ? '已齐备' : ('未齐备，缺：' + ((dbg.missing && dbg.missing.length) ? dbg.missing.join('、') : '字段/长度'))) + ' · 账号 ' + (dbg.unb || '未取到'));
+  if (dbg.device && dbg.device.length) lines.push('设备头：' + dbg.device.join('、'));
+  if (dbg.refreshed && dbg.refreshed.length) lines.push('响应刷新：' + dbg.refreshed.join('、'));
+
+  var meta = loadAccMeta();
+  if (meta.at) {
+    lines.push('累积碎片：' + agoText(Date.now() - Number(meta.at)) + ' · 账号 ' + maskUnb(meta.unb || '') +
+      ' · 域名 ' + (meta.hosts ? Object.keys(meta.hosts).length : 0) + ' 个 · x-umt ' + ((meta.device && meta.device['x-umt']) ? '有' : '无'));
+  } else {
+    lines.push('累积碎片：无（已推送清空或尚未写入）');
+  }
+  lines.push(cfgLine);
+  notify('闪购取CK · 状态', '最近命中 ' + ago, lines.join('\n'));
+}
+
 /* ==================================================================
  * 9. 主流程
  * ================================================================== */
@@ -781,7 +831,14 @@ function main() {
   try {
     var req = (typeof $request !== 'undefined') ? $request : null;
     var res = (typeof $response !== 'undefined') ? $response : null;
-    if (!req || !res) return finish();
+
+    // 手动「检查抓取状态」动作（generic）：无请求上下文时输出最近一次命中摘要
+    if (!req) {
+      CONFIG = resolveConfig(typeof $argument !== 'undefined' ? $argument : null);
+      showStatus();
+      return finish();
+    }
+    if (!res) return finish();
 
     CONFIG = resolveConfig(typeof $argument !== 'undefined' ? $argument : null);
     if (!CONFIG.enable) return finish();
@@ -794,7 +851,7 @@ function main() {
 
     // 本地留档：排错用，不含 Cookie 原文
     writeStore(JSON.stringify({
-      v: VERSION, at: Math.floor(hit.at / 1000), host: hit.host, unb: maskUnb(unbOf(hit)),
+      v: VERSION, at: Math.floor(hit.at / 1000), host: hit.host, path: hit.path, unb: maskUnb(unbOf(hit)),
       len: hit.cookie.length, refreshed: hit.refreshed, device: Object.keys(hit.device),
       problems: problems, missing: problems.missing, ready: ready, mode: CONFIG.mode || 'local'
     }), K_DEBUG);
@@ -882,6 +939,12 @@ function main() {
       })(tasks[n]);
     }
   } catch (e) {
+    try {
+      var emsg = scrub(String(e && e.message ? e.message : e));
+      logLine('运行异常 ' + emsg);
+      warnOnce('crash', '运行异常：' + emsg,
+        '脚本捕获到未预期错误，已原样放行请求。可在 Loon 插件里运行「检查抓取状态」查看最近命中摘要，并反馈这条通知。');
+    } catch (e2) { /* 忽略 */ }
     finish();
   }
 }
@@ -917,6 +980,8 @@ if (typeof __SGQX_TEST__ !== 'undefined') {
     clearAccum: clearAccum,
     loadAccum: loadAccum,
     loadAccMeta: loadAccMeta,
+    showStatus: showStatus,
+    main: main,
     run: main
   };
 } else {
