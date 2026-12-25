@@ -258,10 +258,7 @@ function mlnbCaptureLogin() {
 
 function mlnbHttp(method, opts) {
     return new Promise((resolve, reject) => {
-        const fn = String(method || "GET").toUpperCase() === "POST"
-            ? $httpClient.post
-            : $httpClient.get;
-        fn(opts, (err, res, data) => {
+        const cb = (err, res, data) => {
             if (err) {
                 reject(err);
                 return;
@@ -269,7 +266,12 @@ function mlnbHttp(method, opts) {
             const statusCode = (res && (res.status || res.statusCode)) || 0;
             const body = typeof data === "string" ? data : ((res && res.body) || "");
             resolve({ statusCode: statusCode, body: body });
-        });
+        };
+        if (String(method || "GET").toUpperCase() === "POST") {
+            $httpClient.post(opts, cb);
+        } else {
+            $httpClient.get(opts, cb);
+        }
     });
 }
 
@@ -287,8 +289,7 @@ async function mlnbReq(st, method, path, body) {
     };
     const opts = {
         url: MLNB_BASE + path,
-        headers: headers,
-        timeout: 20
+        headers: headers
     };
     if (body !== null && body !== undefined && method !== "GET") opts.body = JSON.stringify(body);
     let lastErr = null;

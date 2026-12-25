@@ -158,7 +158,7 @@ function mdPost(url, payload, st) {
         "Referer": "https://servicewechat.com/" + MD_WX_APPID + "/588/page-frame.html",
         "User-Agent": MD_UA
     };
-    const opts = { url: url, headers: headers, body: JSON.stringify(payload || {}), timeout: 20 };
+    const opts = { url: url, headers: headers, body: JSON.stringify(payload || {}) };
     return new Promise((resolve, reject) => {
         let settled = false;
         const timer = setTimeout(() => {
