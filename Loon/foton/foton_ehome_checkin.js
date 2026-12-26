@@ -1,37 +1,88 @@
 /*
- * 福田e家 每日签到与积分查询 (Loon)
+ * 福田e家 每日签到与任务 (Loon)
  *
  * 功能：
  * 1. [http-request] 拦截 findMemberInfo2 自动保存完整登录凭证（含加密 memberId、deviceCode、businessId 及 safeEnc 偏移）
- * 2. [cron] 每日定时查询签到状态并执行 signActivity2nd 签到领积分
+ * 2. [cron/generic] 每日定时执行：
+ *    - 每日签到 (+5 积分)
+ *    - 每日发帖 (+10 积分 | 福气值+5，可通过插件开关控制，仅在当日未完成时执行)
+ *    - 汇总最新总积分与福气值并推送通知
  */
 
 const APP_NAME = "福田e家";
 const STORE_KEY = "foton_ehome_auth_v1";
 const LAST_NOTIFY_KEY = "foton_ehome_capture_notify_ts";
-const SIGN_URL = "https://czyl.foton.com.cn/ehomes-new/homeManager/api/bonus/signActivity2nd";
-const POINTS_URL = "https://czyl.foton.com.cn/ehomes-new/homeManager/api/Member/findMemberPointsInfo";
+
+const API_BASE = "https://czyl.foton.com.cn";
+const SIGN_URL = API_BASE + "/ehomes-new/homeManager/api/bonus/signActivity2nd";
+const POINTS_URL = API_BASE + "/ehomes-new/homeManager/api/Member/findMemberPointsInfo";
+const TASK_LIST_URL = API_BASE + "/ehomes-new/homeManager/api/Member/getTaskList";
+const TOPIC_LIST_URL = API_BASE + "/ehomes-new/ehomesCommunity/api/post/topicList";
+const ADD_POST_URL = API_BASE + "/ehomes-new/ehomesCommunity/api/post/addJson2nd";
+const DEFAULT_TEXT_URL = "https://api.btstu.cn/yan/api.php";
+
+const FALLBACK_POSTS = [
+  "新的一天继续出发，祝各位卡友一路平安、顺顺利利！",
+  "每天保持好心情，认真工作与生活，愿所有奔波都有收获。",
+  "出门在外注意行车安全，劳逸结合，祝大家今天顺心如意。",
+  "坚持每日打卡记录生活点滴，愿前路平坦、平安喜乐。",
+  "风里雨里奔波不易，愿每一位努力前行的朋友都能满载而归。"
+];
 
 function log(msg) {
   console.log("[" + APP_NAME + "] " + msg);
 }
 
-function shouldNotify() {
-  if (typeof $argument === "undefined" || $argument === null) return true;
-  if (typeof $argument === "object") {
-    if ("notify" in $argument) return Boolean($argument.notify);
-    return true;
-  }
-  const s = String($argument).trim().toLowerCase();
-  if (s === "false" || s === "0" || s === "notify=false") return false;
-  return true;
+function parseBool(val, defaultVal) {
+  if (val === undefined || val === null || val === "") return defaultVal;
+  if (typeof val === "boolean") return val;
+  const s = String(val).trim().toLowerCase();
+  if (s === "false" || s === "0" || s === "no" || s === "off") return false;
+  if (s === "true" || s === "1" || s === "yes" || s === "on") return true;
+  return defaultVal;
 }
+
+function parseArguments() {
+  const cfg = { notify: true, auto_post: true };
+  if (typeof $argument === "undefined" || $argument === null) return cfg;
+
+  if (typeof $argument === "object") {
+    if ("notify" in $argument) cfg.notify = parseBool($argument.notify, true);
+    if ("auto_post" in $argument) cfg.auto_post = parseBool($argument.auto_post, true);
+    return cfg;
+  }
+
+  const raw = String($argument).trim();
+  if (!raw) return cfg;
+
+  if (raw.includes("=")) {
+    const pairs = raw.split("&");
+    for (const p of pairs) {
+      const idx = p.indexOf("=");
+      if (idx === -1) continue;
+      const k = p.slice(0, idx).trim();
+      const v = p.slice(idx + 1).trim();
+      if (k === "notify") cfg.notify = parseBool(v, true);
+      if (k === "auto_post") cfg.auto_post = parseBool(v, true);
+    }
+    return cfg;
+  }
+
+  cfg.notify = parseBool(raw, true);
+  return cfg;
+}
+
+const CONFIG = parseArguments();
 
 function notify(subtitle, body) {
   log(subtitle + " | " + body);
-  if (shouldNotify()) {
+  if (CONFIG.notify) {
     $notification.post(APP_NAME, subtitle, body);
   }
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function getHeader(headers, name) {
@@ -47,7 +98,7 @@ function base64UrlDecode(str) {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   let s = str.replace(/-/g, "+").replace(/_/g, "/");
   while (s.length % 4) s += "=";
-  let bytes = [];
+  const bytes = [];
   for (let i = 0; i < s.length; i += 4) {
     const c1 = chars.indexOf(s[i]);
     const c2 = chars.indexOf(s[i + 1]);
@@ -174,7 +225,90 @@ function postJson(url, headers, bodyObj) {
   });
 }
 
-async function runCheckin() {
+function getText(url) {
+  return new Promise((resolve) => {
+    $httpClient.get({ url: url }, (err, resp, data) => {
+      if (err || !data) {
+        resolve("");
+        return;
+      }
+      resolve(String(data).trim());
+    });
+  });
+}
+
+async function fetchPostContent() {
+  try {
+    const text = await getText(DEFAULT_TEXT_URL);
+    if (text && text.length >= 10 && text.length <= 200 && !text.startsWith("<")) {
+      return text;
+    }
+  } catch (e) {
+    log("获取随机文案失败，使用兜底文案: " + e);
+  }
+  return FALLBACK_POSTS[Math.floor(Math.random() * FALLBACK_POSTS.length)];
+}
+
+async function doDailyPost(headers, buildBody, plainMemberId, encMemberId) {
+  // 查询任务列表，确认发帖任务 (ruleId = "125") 是否已完成
+  const tasksRes = await postJson(TASK_LIST_URL, headers, buildBody(plainMemberId));
+  if (!tasksRes || tasksRes.code !== 200 || !Array.isArray(tasksRes.data)) {
+    log("查询任务列表失败: " + JSON.stringify(tasksRes));
+    return { status: "skip", summary: "发帖：任务列表查询失败" };
+  }
+
+  const postTask = tasksRes.data.find((t) => String(t.ruleId) === "125");
+  if (!postTask) {
+    log("任务列表中未找到发帖任务 (ruleId=125)");
+    return { status: "skip", summary: "发帖：暂无该任务" };
+  }
+
+  if (String(postTask.isComplete) === "1") {
+    log("每日发帖已完成");
+    return { status: "done", summary: "发帖：今日已完成" };
+  }
+
+  // 获取置顶话题列表，随机选一个话题
+  let topicIdList = [];
+  try {
+    const topicRes = await postJson(TOPIC_LIST_URL, headers, buildBody(plainMemberId));
+    const topList = topicRes && topicRes.data && Array.isArray(topicRes.data.top) ? topicRes.data.top : [];
+    if (topList.length > 0) {
+      const picked = topList[Math.floor(Math.random() * topList.length)];
+      if (picked && picked.topicId) {
+        topicIdList = [picked.topicId];
+        log("选中话题: #" + picked.topicName + " (" + picked.topicId + ")");
+      }
+    }
+  } catch (e) {
+    log("获取话题列表异常: " + e);
+  }
+
+  const content = await fetchPostContent();
+  log("准备发帖内容: " + content);
+
+  const addRes = await postJson(
+    ADD_POST_URL,
+    headers,
+    buildBody(encMemberId, {
+      content: content,
+      postType: 1,
+      topicIdList: topicIdList,
+      uploadFlag: 3,
+      title: "",
+      urlList: []
+    })
+  );
+  log("发帖接口返回: " + JSON.stringify(addRes));
+
+  if (addRes && addRes.code === 200) {
+    return { status: "success", summary: "发帖：成功 (+10积分/福气值+5)" };
+  }
+  const msg = (addRes && addRes.msg) ? addRes.msg : JSON.stringify(addRes);
+  return { status: "fail", summary: "发帖失败：" + msg };
+}
+
+async function runDailyTasks() {
   const raw = $persistentStore.read(STORE_KEY);
   if (!raw) {
     notify("尚未获取凭证", "请在插件设置中开启「获取凭证」，然后打开一次福田e家 App");
@@ -193,54 +327,94 @@ async function runCheckin() {
 
   const headers = auth.headers;
   const safeOffset = typeof auth.safeOffset === "number" ? auth.safeOffset : 0;
-  const buildBody = (memberId) =>
-    Object.assign({}, auth.body, {
-      memberId: memberId,
-      safeEnc: Date.now() - safeOffset
-    });
+  const buildBody = (memberId, extra) =>
+    Object.assign(
+      {},
+      auth.body,
+      {
+        memberId: memberId,
+        safeEnc: Date.now() - safeOffset
+      },
+      extra || {}
+    );
 
-  const pointsMemberId = auth.plainMemberId || auth.body.memberId;
+  const plainMemberId = auth.plainMemberId || auth.body.memberId;
+  const encMemberId = auth.body.memberId;
+
+  const lines = [];
+  let hasAction = false;
+  let hasError = false;
+  let prePointValue = null;
+  let preQualPoint = null;
 
   try {
-    // 1. 先查询当前签到状态与积分
-    const prePoints = await postJson(POINTS_URL, headers, buildBody(pointsMemberId));
+    // 1. 查询当前签到状态与积分
+    let alreadySigned = false;
+    const prePoints = await postJson(POINTS_URL, headers, buildBody(plainMemberId));
     if (prePoints && prePoints.code === 200 && prePoints.data) {
-      const signFlag = prePoints.data.signFlag;
-      const pointValue = prePoints.data.pointValue;
-      log("签到前状态: " + signFlag + ", 当前积分: " + pointValue);
-      if (signFlag === "已签到") {
-        notify("今日已签到", "当前总积分：" + pointValue);
-        $done();
-        return;
-      }
+      prePointValue = prePoints.data.pointValue;
+      preQualPoint = prePoints.data.qualPoint;
+      log("执行前状态: " + prePoints.data.signFlag + ", 积分: " + prePointValue + ", 福气值: " + preQualPoint);
+      alreadySigned = prePoints.data.signFlag === "已签到";
     } else {
       log("查询积分状态返回: " + JSON.stringify(prePoints));
     }
 
-    // 2. 执行每日签到（必须使用加密 memberId，并完整携带 deviceCode 等字段）
-    const signRes = await postJson(SIGN_URL, headers, buildBody(auth.body.memberId));
-    log("签到接口返回: " + JSON.stringify(signRes));
+    // 2. 执行每日签到
+    if (alreadySigned) {
+      lines.push("签到：今日已完成");
+    } else {
+      const signRes = await postJson(SIGN_URL, headers, buildBody(encMemberId));
+      log("签到接口返回: " + JSON.stringify(signRes));
+      if (signRes && signRes.code === 200) {
+        const gained =
+          (signRes.data && (signRes.data.integral || (signRes.data.data && signRes.data.data.integral))) || "5";
+        lines.push("签到：成功 (+" + gained + "积分)");
+        hasAction = true;
+      } else {
+        const msg = (signRes && signRes.msg) ? signRes.msg : JSON.stringify(signRes);
+        lines.push("签到失败：" + msg);
+        hasError = true;
+      }
+    }
 
-    if (signRes && signRes.code === 200) {
-      const gained =
-        (signRes.data && (signRes.data.integral || (signRes.data.data && signRes.data.data.integral))) || "?";
-
-      // 3. 再次查询总积分
-      let totalText = "";
+    // 3. 执行每日发帖任务 (+10 积分 | 福气值+5)
+    if (CONFIG.auto_post) {
       try {
-        const postPoints = await postJson(POINTS_URL, headers, buildBody(pointsMemberId));
+        const postResult = await doDailyPost(headers, buildBody, plainMemberId, encMemberId);
+        lines.push(postResult.summary);
+        if (postResult.status === "success") hasAction = true;
+        if (postResult.status === "fail") hasError = true;
+      } catch (e) {
+        log("发帖任务异常: " + e);
+        lines.push("发帖异常：" + String(e.message || e));
+        hasError = true;
+      }
+    }
+
+    // 4. 刷新最新总积分与福气值（发帖后服务端积分异步入账，等待 2.5 秒再查）
+    let finalPointValue = prePointValue;
+    let finalQualPoint = preQualPoint;
+    if (hasAction) {
+      await sleep(2500);
+      try {
+        const postPoints = await postJson(POINTS_URL, headers, buildBody(plainMemberId));
         if (postPoints && postPoints.code === 200 && postPoints.data) {
-          totalText = "，当前总积分：" + postPoints.data.pointValue;
+          finalPointValue = postPoints.data.pointValue;
+          finalQualPoint = postPoints.data.qualPoint;
         }
       } catch (e) {
         log("刷新总积分失败: " + e);
       }
-
-      notify("签到成功", "获得 +" + gained + " 积分" + totalText);
-    } else {
-      const msg = (signRes && signRes.msg) ? signRes.msg : JSON.stringify(signRes);
-      notify("签到失败", msg + "（如凭证过期请重新抓取）");
     }
+
+    if (finalPointValue !== null && finalPointValue !== undefined) {
+      const qualText = (finalQualPoint !== null && finalQualPoint !== undefined) ? (" | 福气值：" + finalQualPoint) : "";
+      lines.push("当前总积分：" + finalPointValue + qualText);
+    }
+
+    const title = hasError ? "任务部分失败" : (hasAction ? "今日任务完成" : "今日任务已完成");
+    notify(title, lines.join("\n"));
   } catch (e) {
     notify("执行异常", String(e.message || e));
   }
@@ -251,5 +425,5 @@ async function runCheckin() {
 if (typeof $request !== "undefined") {
   captureAuth();
 } else {
-  runCheckin();
+  runDailyTasks();
 }

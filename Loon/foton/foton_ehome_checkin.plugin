@@ -1,21 +1,22 @@
-#!name = 福田e家每日签到
-#!desc = 自动抓取福田e家登录凭证并每日定时签到领取积分（首次使用请开启「获取凭证」后打开一次福田e家 App，抓取成功后关闭即可）
+#!name = 福田e家每日任务
+#!desc = 自动抓取福田e家登录凭证，每日定时完成签到(+5积分)与社区发帖(+10积分/福气值+5)（首次使用请开启「获取凭证」后打开一次福田e家 App，抓取成功后关闭即可）
 #!author = 5jwoj
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/foton
-#!version = 1.0.1
+#!version = 1.1.0
 #!date = 2026-12-26
 #!tag = 福田e家,签到,Loon
 #!system = iOS,iPadOS,macOS
 
 [Argument]
 capture = switch, false, true, tag = 获取凭证, desc = 开启后打开福田e家 App 自动保存凭证，获取成功后建议关闭
-cron = input, "10 8 * * *", tag = 签到时间, desc = 每日定时签到 Cron 表达式（默认每天 08:10）
-notify = switch, true, false, tag = 签到通知, desc = 签到完成后发送系统通知
+auto_post = switch, true, false, tag = 每日发帖, desc = 自动完成每日社区发帖任务（+10 积分、+5 福气值）
+cron = input, "10 8 * * *", tag = 执行时间, desc = 每日定时任务 Cron 表达式（默认每天 08:10）
+notify = switch, true, false, tag = 执行通知, desc = 任务完成后发送系统通知
 
 [Script]
-http-request ^https:\/\/czyl\.foton\.com\.cn\/ehomes-new\/homeManager\/api\/Member\/findMemberInfo2$ script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/foton/foton_ehome_checkin.js?v=1.0.1, requires-body=true, timeout=15, enable={capture}, tag=福田e家-获取凭证, argument=[{notify}]
-cron {cron} script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/foton/foton_ehome_checkin.js?v=1.0.1, timeout=30, tag=福田e家-每日签到, argument=[{notify}]
-generic script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/foton/foton_ehome_checkin.js?v=1.0.1, timeout=30, tag=立即执行福田e家签到, img-url=checkmark.circle.fill, argument=[{notify}]
+http-request ^https:\/\/czyl\.foton\.com\.cn\/ehomes-new\/homeManager\/api\/Member\/findMemberInfo2$ script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/foton/foton_ehome_checkin.js?v=1.1.0, requires-body=true, timeout=15, enable={capture}, tag=福田e家-获取凭证, argument=[{notify}]
+cron {cron} script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/foton/foton_ehome_checkin.js?v=1.1.0, timeout=45, tag=福田e家-每日任务, argument=[{notify},{auto_post}]
+generic script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/foton/foton_ehome_checkin.js?v=1.1.0, timeout=45, tag=立即执行福田e家任务, img-url=checkmark.circle.fill, argument=[{notify},{auto_post}]
 
 [MITM]
 hostname = czyl.foton.com.cn
