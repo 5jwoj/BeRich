@@ -1,24 +1,29 @@
 #!name = QQ 音乐签到与福利
-#!desc = QQ 音乐绿钻成长值、金币中心签到、每日任务、定时金币与红包雨自动领奖。参数配置完全复用原作者 BoxJS 订阅。
+#!desc = QQ 音乐绿钻成长值、金币中心签到、每日任务、定时金币、红包雨自动领奖，以及金币自动提现（复用同一份 Cookie 凭证）。
 #!openUrl = http://boxjs.com
-#!author = MaYIHEI[https://github.com/MaYIHEI]
-#!homepage = https://github.com/MaYIHEI/paperclip/tree/main/app/qqmusic
+#!author = MaYIHEI[https://github.com/MaYIHEI] & 5jwoj
+#!homepage = https://github.com/5jwoj/BeRich/tree/main/paperclip
 #!icon = https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png
-#!tag = 签到, QQ音乐
-#!version = 1.0.0
-#!date = 2026-08-21
+#!tag = 签到, QQ音乐, 自动提现
+#!version = 1.1.0
+#!date = 2026-12-26
 
 # ==============================================================================
 # 声明与致谢:
-# 本插件底层脚本均来源于原作者 @MaYIHEI (https://github.com/MaYIHEI/paperclip)
-# 封装转为 Loon 插件形式仅为方便 Loon 用户一键导入配置与管理使用。
+# 签到与任务脚本来源于原作者 @MaYIHEI (https://github.com/MaYIHEI/paperclip)
+# 自动提现脚本复用原作者存储在 `qqmusic_data` 中的登录凭证（含自动续期），
+# 无需重新抓取 Cookie。
 #
 # 参数说明:
-# 脚本参数与开关完全兼容并复用原作者 BoxJS 订阅中的 [QQ音乐] (App ID: paperclip.qqmusic)
-# 原作者 BoxJS 订阅: https://raw.githubusercontent.com/MaYIHEI/paperclip/main/paperclip.boxjs.json
-#
-# 插件版本: v1.0.0
+# 原任务参数与开关兼容原作者 BoxJS 订阅 [QQ音乐] (App ID: paperclip.qqmusic)
+# 自动提现开关、策略与定时可在下方插件参数页直接调整。
 # ==============================================================================
+
+[Argument]
+auto_withdraw = switch, true, false, tag = 自动提现, desc = 开启后按定时自动发起金币提现（复用已抓取的 QQ 音乐 Cookie）
+withdraw_mode = select, "vip05", "highest", "big_only", tag = 提现策略, desc = vip05=每天0.5元VIP档 | highest=优先最高可用档 | big_only=仅提10元/20元大额档
+withdraw_cron = input, "0 1 0 * * *", tag = 提现时间, desc = 自动提现 Cron 表达式（默认每天 00:01 零点抢额度）
+withdraw_notify = switch, true, false, tag = 提现通知, desc = 自动提现完成后发送系统通知
 
 [Script]
 # 1. 抓取 Cookie - 打开 QQ 音乐 App 进「我的 -> 会员中心」及「金币中心 -> 每日签到」自动抓取与续期
@@ -28,6 +33,10 @@ http-request ^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*(EveryDaySignLvz
 cron "0 30 7 * * *" script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js, tag=QQ音乐每日任务, timeout=1200, img-url=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png, enable=true
 cron "0 * 9-10 * * *" script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js, tag=QQ音乐定时金币, timeout=1200, img-url=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png, enable=true
 cron "0 5 0,8,12,16,20,22 * * *" script-path=https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js, tag=QQ音乐红包雨, timeout=1200, img-url=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png, enable=true
+
+# 3. 金币自动提现（默认每天 00:01 自动提现 0.5 元 VIP 专享档，支持一键手动触发）
+cron {withdraw_cron} script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/qqmusic_withdraw.js?v=1.0.0, tag=QQ音乐自动提现, timeout=30, enable={auto_withdraw}, img-url=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png, argument=[{withdraw_mode},{withdraw_notify}]
+generic script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/paperclip/qqmusic_withdraw.js?v=1.0.0, tag=立即执行QQ音乐提现, timeout=30, img-url=yensign.circle.fill, argument=[{withdraw_mode},{withdraw_notify}]
 
 [MITM]
 hostname = u6.y.qq.com
