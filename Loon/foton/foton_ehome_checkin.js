@@ -12,6 +12,7 @@
 const APP_NAME = "福田e家";
 const STORE_KEY = "foton_ehome_auth_v1";
 const LAST_NOTIFY_KEY = "foton_ehome_capture_notify_ts";
+const POST_HISTORY_KEY = "foton_ehome_post_history_v1";
 
 const API_BASE = "https://czyl.foton.com.cn";
 const SIGN_URL = API_BASE + "/ehomes-new/homeManager/api/bonus/signActivity2nd";
@@ -19,14 +20,53 @@ const POINTS_URL = API_BASE + "/ehomes-new/homeManager/api/Member/findMemberPoin
 const TASK_LIST_URL = API_BASE + "/ehomes-new/homeManager/api/Member/getTaskList";
 const TOPIC_LIST_URL = API_BASE + "/ehomes-new/ehomesCommunity/api/post/topicList";
 const ADD_POST_URL = API_BASE + "/ehomes-new/ehomesCommunity/api/post/addJson2nd";
-const DEFAULT_TEXT_URL = "https://api.btstu.cn/yan/api.php";
 
-const FALLBACK_POSTS = [
+const POST_CONTENTS = [
   "新的一天继续出发，祝各位卡友一路平安、顺顺利利！",
   "每天保持好心情，认真工作与生活，愿所有奔波都有收获。",
   "出门在外注意行车安全，劳逸结合，祝大家今天顺心如意。",
   "坚持每日打卡记录生活点滴，愿前路平坦、平安喜乐。",
-  "风里雨里奔波不易，愿每一位努力前行的朋友都能满载而归。"
+  "风里雨里奔波不易，愿每一位努力前行的朋友都能满载而归。",
+  "早起打卡，检查好车况再出发，安全永远放在第一位。",
+  "平平安安出门，顺顺利利回家，愿每位车友今天都有好运气。",
+  "勤保养、稳驾驶，爱车状态好，跑起来才更踏实省心。",
+  "今日份打卡完成，希望天气晴朗、路况顺畅、心情舒畅。",
+  "跑车讲究稳字当头，不抢一秒、不急一时，平安最重要。",
+  "又是元气满满的一天，加油干，日子一定会越过越红火。",
+  "长途行车记得定时休息，别疲劳驾驶，健康平安比什么都强。",
+  "每天来社区逛一逛、打个卡，和大家一起交流用车心得。",
+  "用心过好每一天，脚踏实地往前走，好运自然会慢慢靠近。",
+  "车况稳稳的，心情美美的，祝车友们今天事事顺遂。",
+  "出发前绕车检查轮胎和灯光，养成好习惯，行车更安心。",
+  "忙碌之余别忘了按时吃饭、多喝热水，照顾好自己的身体。",
+  "换季温差大，出门记得添减衣物，也别忘了留意胎压变化。",
+  "一路风景一路歌，保持耐心和平常心，每天都是好天气。",
+  "日常来福田e家签到打卡，祝大家行车顺利、财源广进。",
+  "安全驾驶无小事，保持车距、文明礼让，出行更舒心。",
+  "不管路途远近，平平安安到达目的地就是每天最大的幸福。",
+  "今天也要元气满满地出发，愿所有努力都不被辜负。",
+  "跑得再远，心里有家就不孤单，祝各位卡友一路顺风。",
+  "好好保养爱车，才能陪我们走过更多平安顺畅的里程。",
+  "早安打卡，愿今天一路绿灯、少遇堵车、准点到达。",
+  "简单生活，踏实奋斗，每一份坚持都在为更好的明天蓄力。",
+  "雨雪雾天减速慢行，晴朗天气也别松懈，安全警钟长鸣。",
+  "社区打卡报个到，祝各位车友生意兴隆、平安顺达。",
+  "工作再忙也要给自己留点放松的时间，劳逸结合效率更高。",
+  "车轮滚滚向前，生活蒸蒸日上，加油每一位在路上的朋友。",
+  "日常打卡记录一下，希望新的一周顺顺利利、收获满满。",
+  "起步稳、转弯慢、多观察，老司机的好习惯值得每天坚持。",
+  "清晨的微风很舒服，整理好心情，开启充实高效的一天。",
+  "愿每一次出发都满怀期待，每一次归来都带着安心与收获。",
+  "行车路上多一分耐心，少一分焦躁，平安顺心自然相伴。",
+  "定时做做车辆常规检查，小问题早发现，出门心里更有底。",
+  "平凡的日子里也有小确幸，今天继续加油，保持热爱。",
+  "来福田e家打个卡，希望车友们天天好心情、路路都平安。",
+  "奔波在路上的每一天都值得被善待，祝大家万事顺意。",
+  "天干物燥注意防火防疲劳，行车规范记心间，一路都稳妥。",
+  "每天进步一点点，积累起来就是大变化，继续坚持打卡。",
+  "祝所有在路上的朋友顺风顺水、平安健康、家庭幸福美满。",
+  "好车配好习惯，日常细心呵护，跑长途更有底气和信心。",
+  "今日打卡完毕，祝大家工作顺利、出行平安、笑口常开！"
 ];
 
 function log(msg) {
@@ -225,28 +265,36 @@ function postJson(url, headers, bodyObj) {
   });
 }
 
-function getText(url) {
-  return new Promise((resolve) => {
-    $httpClient.get({ url: url }, (err, resp, data) => {
-      if (err || !data) {
-        resolve("");
-        return;
-      }
-      resolve(String(data).trim());
-    });
-  });
-}
-
-async function fetchPostContent() {
+function pickPostContent() {
+  let used = [];
   try {
-    const text = await getText(DEFAULT_TEXT_URL);
-    if (text && text.length >= 10 && text.length <= 200 && !text.startsWith("<")) {
-      return text;
+    const raw = $persistentStore.read(POST_HISTORY_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) used = parsed;
     }
   } catch (e) {
-    log("获取随机文案失败，使用兜底文案: " + e);
+    used = [];
   }
-  return FALLBACK_POSTS[Math.floor(Math.random() * FALLBACK_POSTS.length)];
+
+  let available = [];
+  for (let i = 0; i < POST_CONTENTS.length; i++) {
+    if (!used.includes(i)) available.push(i);
+  }
+
+  // 全部文案轮换完一轮后重置记录，尽量避免与上一条紧邻重复
+  if (available.length === 0) {
+    const lastIdx = used.length > 0 ? used[used.length - 1] : -1;
+    used = [];
+    for (let i = 0; i < POST_CONTENTS.length; i++) {
+      if (i !== lastIdx) available.push(i);
+    }
+  }
+
+  const chosenIdx = available[Math.floor(Math.random() * available.length)];
+  used.push(chosenIdx);
+  $persistentStore.write(JSON.stringify(used), POST_HISTORY_KEY);
+  return POST_CONTENTS[chosenIdx];
 }
 
 async function doDailyPost(headers, buildBody, plainMemberId, encMemberId) {
@@ -284,7 +332,7 @@ async function doDailyPost(headers, buildBody, plainMemberId, encMemberId) {
     log("获取话题列表异常: " + e);
   }
 
-  const content = await fetchPostContent();
+  const content = pickPostContent();
   log("准备发帖内容: " + content);
 
   const addRes = await postJson(
