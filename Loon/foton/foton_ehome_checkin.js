@@ -2,12 +2,13 @@
  * 福田e家 每日签到与积分查询 (Loon)
  *
  * 功能：
- * 1. [http-request] 拦截 findMemberInfo2 自动保存登录凭证与加密 memberId
+ * 1. [http-request] 拦截 findMemberInfo2 自动保存完整登录凭证（含加密 memberId、deviceCode、businessId 及 safeEnc 偏移）
  * 2. [cron] 每日定时查询签到状态并执行 signActivity2nd 签到领积分
  */
 
 const APP_NAME = "福田e家";
 const STORE_KEY = "foton_ehome_auth_v1";
+const LAST_NOTIFY_KEY = "foton_ehome_capture_notify_ts";
 const SIGN_URL = "https://czyl.foton.com.cn/ehomes-new/homeManager/api/bonus/signActivity2nd";
 const POINTS_URL = "https://czyl.foton.com.cn/ehomes-new/homeManager/api/Member/findMemberPointsInfo";
 
@@ -89,7 +90,7 @@ function captureAuth() {
     const rawBody = $request.body || "";
     if (!rawBody) {
       log("请求体为空，跳过抓取");
-      $done({});
+      $done();
       return;
     }
 
@@ -99,7 +100,7 @@ function captureAuth() {
 
     if (!token || !body.memberId || !body.userId) {
       log("缺少必要字段 (token/memberId/userId)，跳过抓取");
-      $done({});
+      $done();
       return;
     }
 
@@ -108,6 +109,10 @@ function captureAuth() {
     const expireTime = (jwtPayload && jwtPayload.expireTime) ? String(jwtPayload.expireTime) : "";
     const safeOffset = (typeof body.safeEnc === "number") ? (Date.now() - body.safeEnc) : 0;
 
+    // 完整保留请求体中所有字段（含 deviceCode、businessId 等动态/风控字段）
+    const savedBody = Object.assign({}, body);
+    delete savedBody.safeEnc;
+
     const auth = {
       headers: {
         "vc": getHeader(reqHeaders, "vc") || "778",
@@ -115,54 +120,35 @@ function captureAuth() {
         "dt": getHeader(reqHeaders, "dt") || "2",
         "signkey": getHeader(reqHeaders, "signkey") || "com.foton.almightyAppStore",
         "app-key": getHeader(reqHeaders, "app-key") || "7918d2d1a92a02cbc577adb8d570601e72d3b640",
-        "content-type": "application/json; charset=utf-8",
+        "content-type": getHeader(reqHeaders, "content-type") || "application/json; charset=utf-8",
         "token": token,
         "app-token": appToken
       },
-      body: {
-        memberId: body.memberId,
-        userId: body.userId,
-        userType: body.userType || "61",
-        uid: body.uid || body.userId,
-        mobile: body.mobile || "",
-        tel: body.tel || body.mobile || "",
-        phone: body.phone || body.mobile || "",
-        brandName: body.brandName || "",
-        seriesName: body.seriesName || "",
-        token: body.token || "",
-        businessId: body.businessId !== undefined ? body.businessId : 1
-      },
+      body: savedBody,
       plainMemberId: plainMemberId,
       safeOffset: safeOffset,
       expireTime: expireTime,
       updatedAt: Date.now()
     };
 
-    const prevRaw = $persistentStore.read(STORE_KEY);
-    let unchanged = false;
-    if (prevRaw) {
-      try {
-        const prev = JSON.parse(prevRaw);
-        unchanged =
-          prev.headers &&
-          prev.headers.token === auth.headers.token &&
-          prev.body &&
-          prev.body.memberId === auth.body.memberId &&
-          prev.body.token === auth.body.token;
-      } catch (e) {}
-    }
-
     $persistentStore.write(JSON.stringify(auth), STORE_KEY);
-    if (!unchanged) {
+
+    // 15 秒防抖：同一次打开 App 多次触发只弹一次通知，重新打开 App 时每次都会明确提示
+    const now = Date.now();
+    const lastTs = Number($persistentStore.read(LAST_NOTIFY_KEY) || "0");
+    if (now - lastTs > 15000) {
+      $persistentStore.write(String(now), LAST_NOTIFY_KEY);
       const expText = expireTime ? ("，有效期至 " + expireTime) : "";
-      notify("凭证获取成功", "账号 " + maskMobile(auth.body.mobile) + expText + "，可关闭「获取凭证」开关");
+      const devText = savedBody.deviceCode ? "（含设备码）" : "";
+      notify("凭证获取成功", "账号 " + maskMobile(savedBody.mobile) + devText + expText + "，可关闭「获取凭证」开关");
     } else {
-      log("凭证已刷新 (无变更): " + maskMobile(auth.body.mobile));
+      log("凭证已刷新 (防抖跳过重复通知): " + maskMobile(savedBody.mobile));
     }
   } catch (e) {
     log("抓取凭证异常: " + e);
   }
-  $done({});
+  // 使用无参 $done() 原样放行请求，避免丢失 Content-Type 导致 415
+  $done();
 }
 
 function postJson(url, headers, bodyObj) {
@@ -231,7 +217,7 @@ async function runCheckin() {
       log("查询积分状态返回: " + JSON.stringify(prePoints));
     }
 
-    // 2. 执行每日签到（必须使用加密 memberId）
+    // 2. 执行每日签到（必须使用加密 memberId，并完整携带 deviceCode 等字段）
     const signRes = await postJson(SIGN_URL, headers, buildBody(auth.body.memberId));
     log("签到接口返回: " + JSON.stringify(signRes));
 
