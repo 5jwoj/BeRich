@@ -1,6 +1,7 @@
 #!name = 博卡经理端 · 去除启动倒计时
 #!desc = 根据抓包结果：开屏广告来自 api.bokao2o.com/message/advert/list，返回空列表即可跳过开屏倒计时。需开启 HTTPS 解密。
 #!author = WorkBuddy
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple128/v4/e8/f0/1f/e8f01f60-0da3-c8f8-2fe9-3cbb0e666287/mzl.iwpnmfbo.png/100x100bb.jpg
 #!version = 1.1
 #!loon_version = 3.5.1(978)
 #!date = 2026-11-08

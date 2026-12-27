@@ -2,6 +2,7 @@
 #!desc = 打开美的服务微信小程序自动抓取与刷新登录凭证（ucAccessToken / refreshToken），每日定时自动签到并推送积分与签到结果。改写自 TG@ZenMoFiShi 的 Quantumult X 脚本，感谢原作者！
 #!author = 5jwoj（Loon 改写） & 原作者 TG@ZenMoFiShi
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/midea
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d9/af/ca/d9afca4f-46f6-29a3-943c-f5befbbd5789/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/100x100bb.jpg
 #!version = 1.0.4
 #!date = 2026-12-25
 #!tag = 美的,签到,小程序,Loon

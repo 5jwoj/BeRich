@@ -2,6 +2,7 @@
 #!desc = 自动抓取福田e家登录凭证，每日定时完成签到(+5积分)与社区发帖(+10积分/福气值+5)（首次使用请开启「获取凭证」后打开一次福田e家 App，抓取成功后关闭即可）
 #!author = 5jwoj
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/foton
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/77/4b/be/774bbebc-8fdc-9f35-791d-b53aa35241cf/AppIcon-0-0-1x_U007emarketing-0-8-0-sRGB-85-220.png/100x100bb.jpg
 #!version = 1.1.2
 #!date = 2026-12-26
 #!tag = 福田e家,签到,Loon
