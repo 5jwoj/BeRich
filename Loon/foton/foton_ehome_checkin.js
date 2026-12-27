@@ -15,6 +15,8 @@ const LAST_NOTIFY_KEY = "foton_ehome_capture_notify_ts";
 const POST_HISTORY_KEY = "foton_ehome_post_history_v1";
 
 const API_BASE = "https://czyl.foton.com.cn";
+const MEMBER_INFO_URL = API_BASE + "/ehomes-new/homeManager/api/Member/findMemberInfo2";
+const OPEN_APP_URL = API_BASE + "/ehomes-new/homeManager/api/share/corsToActicity";
 const SIGN_URL = API_BASE + "/ehomes-new/homeManager/api/bonus/signActivity2nd";
 const POINTS_URL = API_BASE + "/ehomes-new/homeManager/api/Member/findMemberPointsInfo";
 const TASK_LIST_URL = API_BASE + "/ehomes-new/homeManager/api/Member/getTaskList";
@@ -408,10 +410,35 @@ async function runDailyTasks() {
       log("查询积分状态返回: " + JSON.stringify(prePoints));
     }
 
-    // 2. 执行每日签到
+    // 2. 执行每日签到（先调用 findMemberInfo2 + corsToActicity 激活当日会话，避免 signActivity2nd 返回「数据异常，请重新登陆」）
     if (alreadySigned) {
       lines.push("签到：今日已完成");
     } else {
+      try {
+        const infoRes = await postJson(MEMBER_INFO_URL, headers, buildBody(encMemberId));
+        log("预热会话 findMemberInfo2: code=" + (infoRes && infoRes.code));
+      } catch (e) {
+        log("预热会话 findMemberInfo2 异常: " + e);
+      }
+      try {
+        const openRes = await postJson(
+          OPEN_APP_URL,
+          headers,
+          buildBody(plainMemberId, {
+            activityNumber: "open",
+            requestType: "0",
+            type: "5",
+            userNumber: plainMemberId,
+            channel: "1",
+            name: "",
+            remark: "打开APP"
+          })
+        );
+        log("上报打开APP corsToActicity: code=" + (openRes && openRes.code));
+      } catch (e) {
+        log("上报打开APP 异常: " + e);
+      }
+
       const signRes = await postJson(SIGN_URL, headers, buildBody(encMemberId));
       log("签到接口返回: " + JSON.stringify(signRes));
       if (signRes && signRes.code === 200) {
