@@ -7,6 +7,159 @@
     "repo": "https://github.com/5jwoj/BeRich",
     "apps": [
         {
+            "id": "jd.allinone.loon",
+            "name": "京东四合一助手 (Loon)",
+            "keys": [
+                "jd_ql_url",
+                "jd_ql_client_id",
+                "jd_ql_client_secret",
+                "jd_cookie_check_script",
+                "jd_check_pin",
+                "jd_asset_script_name",
+                "jd_local_pin",
+                "log_monitor_script_name",
+                "log_monitor_pins",
+                "log_monitor_threshold",
+                "log_monitor_keyword",
+                "jd_aio_enable_check",
+                "jd_aio_enable_bean",
+                "jd_aio_enable_monitor",
+                "jd_aio_bean_hour"
+            ],
+            "author": "@5jwoj",
+            "repo": "https://github.com/5jwoj/BeRich/tree/main/JDCK",
+            "icons": [
+                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png",
+                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png"
+            ],
+            "descs_html": [
+                "<h4 align=\"center\">Loon 四合一版 · 单脚本集成全部京东功能</h4>",
+                "<p>集成了 <b>Cookie 抓包同步</b>、<b>账号过期检测</b>、<b>京豆资产查询</b>、<b>充值金/日志阈值监控</b> 四大功能，与旧版配置完全共享，无需重复填写。</p>",
+                "<hr>",
+                "<p><b>插件地址：</b><a href=\"https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne_Loon.plugin\">JD_AllInOne_Loon.plugin</a></p>"
+            ],
+            "settings": [
+                {
+                    "id": "jd_ql_url",
+                    "name": "青龙面板地址",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "http://192.168.1.1:5700",
+                    "desc": "青龙面板完整地址（含端口），4 个功能共享"
+                },
+                {
+                    "id": "jd_ql_client_id",
+                    "name": "青龙 Client ID",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "请输入青龙面板 Client ID",
+                    "desc": "青龙系统设置 → 应用设置获取（需勾选环境变量与定时任务权限）"
+                },
+                {
+                    "id": "jd_ql_client_secret",
+                    "name": "青龙 Client Secret",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "请输入青龙面板 Client Secret",
+                    "desc": "青龙系统设置 → 应用设置获取"
+                },
+                {
+                    "id": "jd_cookie_check_script",
+                    "name": "[过期检测] 目标脚本名",
+                    "val": "jd_task_assets",
+                    "type": "text",
+                    "placeholder": "jd_task_assets",
+                    "desc": "用于扫描过期关键词的青龙脚本名，默认 jd_task_assets"
+                },
+                {
+                    "id": "jd_check_pin",
+                    "name": "[过期检测] 指定 Pin",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "例如: jd_123,jd_456（留空检测全部）",
+                    "desc": "支持逗号分隔多个 Pin，留空回退 jd_local_pin 或全量检测"
+                },
+                {
+                    "id": "jd_asset_script_name",
+                    "name": "[京豆查询] 资产脚本名",
+                    "val": "jd_task_assets",
+                    "type": "text",
+                    "placeholder": "jd_task_assets",
+                    "desc": "青龙中运行资产查询的脚本文件名，默认 jd_task_assets"
+                },
+                {
+                    "id": "jd_local_pin",
+                    "name": "[京豆查询] 指定 Pin",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "例如: jd_123,jd_456（留空展示全部）",
+                    "desc": "支持逗号分隔多个 Pin，留空则汇总日志中全部账号"
+                },
+                {
+                    "id": "log_monitor_script_name",
+                    "name": "[日志监控] 目标脚本名",
+                    "val": "jd_test.js",
+                    "type": "text",
+                    "placeholder": "jd_test.js",
+                    "desc": "需要监控数值阈值的青龙脚本名称"
+                },
+                {
+                    "id": "log_monitor_pins",
+                    "name": "[日志监控] 指定 Pin",
+                    "val": "",
+                    "type": "text",
+                    "placeholder": "例如: jd_123,jd_456（留空匹配全部）",
+                    "desc": "需要监控提醒的账号 Pin，多个用逗号隔开"
+                },
+                {
+                    "id": "log_monitor_threshold",
+                    "name": "[日志监控] 触发阈值",
+                    "val": "11",
+                    "type": "text",
+                    "placeholder": "11",
+                    "desc": "提取到的数值大于该阈值时推送兑换提醒，默认 11"
+                },
+                {
+                    "id": "log_monitor_keyword",
+                    "name": "[日志监控] 数值提取正则",
+                    "val": "现有:\\s*([0-9]+(?:\\.[0-9]+)?)",
+                    "type": "text",
+                    "placeholder": "现有:\\s*([0-9]+(?:\\.[0-9]+)?)",
+                    "desc": "用于从日志中提取数值的正则表达式"
+                },
+                {
+                    "id": "jd_aio_enable_check",
+                    "name": "[手动/聚合运行] 启用过期检测",
+                    "val": true,
+                    "type": "boolean",
+                    "desc": "无参数手动运行或 mode=all 时是否执行过期检测"
+                },
+                {
+                    "id": "jd_aio_enable_bean",
+                    "name": "[手动/聚合运行] 启用京豆查询",
+                    "val": true,
+                    "type": "boolean",
+                    "desc": "无参数手动运行或 mode=all 时是否执行京豆查询"
+                },
+                {
+                    "id": "jd_aio_enable_monitor",
+                    "name": "[手动/聚合运行] 启用日志监控",
+                    "val": true,
+                    "type": "boolean",
+                    "desc": "无参数手动运行或 mode=all 时是否执行充值金/日志监控"
+                },
+                {
+                    "id": "jd_aio_bean_hour",
+                    "name": "[聚合模式] 京豆推送小时",
+                    "val": "23",
+                    "type": "text",
+                    "placeholder": "23（留空或 * 表示每次都推）",
+                    "desc": "无参数自动模式下仅在指定小时（0-23，支持逗号分隔）推送京豆汇总"
+                }
+            ],
+            "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js"
+        },
+        {
             "id": "jd.cookie.sync.loon",
             "name": "京东Cookie同步 (Loon)",
             "keys": [

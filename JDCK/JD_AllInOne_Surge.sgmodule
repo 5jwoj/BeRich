@@ -1,0 +1,20 @@
+#!name=京东四合一助手 (Surge)
+#!desc=单脚本集成：1) 京东 Cookie 自动抓包同步至青龙；2) 账号过期定时检测；3) 京豆资产每日汇总；4) 充值金/日志阈值监控。配置通过 BoxJS「BeRich Surge 合集」统一管理。
+#!author=z.W.
+#!icon=https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png
+
+[Script]
+# ① 抓包同步：打开京东 App/小程序自动提取 Cookie 并同步到青龙
+JD Cookie同步 = type=http-request,pattern=^https?:\/\/(api\.m|me-api|plogin\.m|wq|home\.m)\.jd\.com,requires-body=0,max-size=0,script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js,script-update-interval=86400,timeout=20
+
+# ② 账号过期检测：每天 6:35 ~ 23:35 每小时检测一次
+JD账号过期检测 = type=cron,cronexp=35 6-23 * * *,script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js,script-update-interval=86400,timeout=60,argument="mode=check"
+
+# ③ 京豆资产查询：每天 23:35 推送当日京豆汇总
+JD京豆资产查询 = type=cron,cronexp=35 23 * * *,script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js,script-update-interval=86400,timeout=60,argument="mode=bean"
+
+# ④ 充值金/日志阈值监控：每小时检查目标脚本数值是否达到兑换阈值
+JD充值金日志监控 = type=cron,cronexp=0 0-23/1 * * *,script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js,script-update-interval=86400,timeout=60,argument="mode=monitor"
+
+[MITM]
+hostname = %APPEND% api.m.jd.com, me-api.jd.com, plogin.m.jd.com, wq.jd.com, home.m.jd.com

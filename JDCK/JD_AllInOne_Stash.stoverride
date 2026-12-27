@@ -1,0 +1,40 @@
+name: "京东四合一助手"
+desc: "单脚本集成：Cookie 自动同步 + 账号过期检测 + 京豆资产查询 + 充值金/日志阈值监控"
+openUrl: "https://github.com/5jwoj/BeRich/tree/main/JDCK"
+author: "z.W."
+homepage: "https://github.com/5jwoj/BeRich"
+icon: "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png"
+category: "京东"
+
+http:
+  mitm:
+    - "api.m.jd.com"
+    - "me-api.jd.com"
+    - "plogin.m.jd.com"
+    - "wq.jd.com"
+    - "home.m.jd.com"
+  script:
+    - match: ^https?:\/\/(api\.m|me-api|plogin\.m|wq|home\.m)\.jd\.com
+      name: JD_AllInOne
+      type: request
+      timeout: 20
+
+cron:
+  script:
+    - name: JD_AllInOne
+      cron: "35 6-23 * * *"
+      timeout: 60
+      argument: "mode=check"
+    - name: JD_AllInOne
+      cron: "35 23 * * *"
+      timeout: 60
+      argument: "mode=bean"
+    - name: JD_AllInOne
+      cron: "0 0-23/1 * * *"
+      timeout: 60
+      argument: "mode=monitor"
+
+script-providers:
+  JD_AllInOne:
+    url: https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js
+    interval: 86400

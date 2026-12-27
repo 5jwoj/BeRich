@@ -1,6 +1,29 @@
-# 京东 Cookie 同步 (JDCK)
+# 京东 Cookie 同步与助手合集 (JDCK)
 
 > **作者**: z.W.
+
+## 🚀 四合一单脚本（推荐）
+
+`JD_AllInOne.js` 将本目录的 4 个京东功能整合为**单个跨平台脚本**（兼容 Loon / Surge / Quantumult X / Stash / 青龙 Node.js），复用原有 BoxJS 配置 key，无需重复填写：
+
+1. **Cookie 自动抓取同步**（`http-request` 拦截自动触发，5 秒防抖 + 静默同步）
+2. **账号过期检测**（`mode=check`，定时扫描青龙日志并预警）
+3. **京豆资产查询**（`mode=bean`，定时推送京豆今日收入/余额/即将过期汇总）
+4. **充值金/日志阈值监控**（`mode=monitor`，提取指定 Pin 最新数值，超阈值提醒兑换）
+
+| 平台 | 一体化配置链接 |
+| :--- | :--- |
+| **通用核心脚本** | `https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js` |
+| **Loon 插件** | `https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne_Loon.plugin` |
+| **Surge 模块** | `https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne_Surge.sgmodule` |
+| **Stash 覆写** | `https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne_Stash.stoverride` |
+| **Quantumult X 配置** | `https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne_QX.conf` |
+
+> **Node.js / 青龙面板执行**：支持 `node JD_AllInOne.js check|bean|monitor|all` 或环境变量 `JD_AIO_MODE`。
+
+---
+
+## 原独立脚本说明（保留兼容）
 
 自动捕获京东 App 或小程序中的 Cookie (`pt_key`, `pt_pin`) 并同步到青龙面板环境变量 (`JD_COOKIE`)。
 

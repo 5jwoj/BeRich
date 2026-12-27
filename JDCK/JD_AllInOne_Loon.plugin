@@ -1,0 +1,27 @@
+#!name=京东四合一助手 (Loon)
+#!desc=单脚本集成：1) 京东 Cookie 自动抓包同步至青龙；2) 账号过期定时检测；3) 京豆资产每日汇总；4) 充值金/日志阈值监控。配置通过 BoxJS「BeRich Loon 合集」统一管理。
+#!openUrl=
+#!author=z.W.
+#!tag=京东, 青龙, Cookie, 合集
+#!system=
+#!system_version=
+#!loon_version=
+#!homepage=https://github.com/5jwoj/BeRich
+#!icon=https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png
+#!date=2026-12-27 00:00:00
+
+[Script]
+# ① 抓包同步：打开京东 App/小程序自动提取 Cookie 并同步到青龙
+http-request ^https?:\/\/(api\.m|me-api|plogin\.m|wq|home\.m)\.jd\.com\/ script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js, requires-body=false, timeout=20, tag=京东Cookie同步
+
+# ② 账号过期检测：每天 6:35 ~ 23:35 每小时检测一次
+cron "35 6-23 * * *" script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js, timeout=60, tag=JD账号过期检测, argument="mode=check"
+
+# ③ 京豆资产查询：每天 23:35 推送当日京豆汇总
+cron "35 23 * * *" script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js, timeout=60, tag=JD京豆资产查询, argument="mode=bean"
+
+# ④ 充值金/日志阈值监控：每小时检查目标脚本数值是否达到兑换阈值
+cron "0 0-23/1 * * *" script-path=https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js, timeout=60, tag=JD充值金日志监控, argument="mode=monitor"
+
+[Mitm]
+hostname = api.m.jd.com, me-api.jd.com, plogin.m.jd.com, wq.jd.com, home.m.jd.com
