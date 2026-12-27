@@ -28,19 +28,15 @@ const MANUAL_CONFIG = {
     id: "",                     // 青龙 Open API Client ID
     secret: "",                 // 青龙 Open API Client Secret
 
-    // ② 账号过期检测配置
-    check_script_name: "",      // 默认 "jd_task_assets"
-    check_pin: "",              // 指定检测的 Pin，多个逗号分隔，留空检测全部
+    // 共享京东账号 Pin（过期检测 / 京豆查询 / 日志监控共用，多个用逗号分隔，留空匹配全部）
+    pin: "",
 
-    // ③ 京豆资产查询配置
-    asset_script_name: "",      // 默认 "jd_task_assets"
-    asset_pin: "",              // 指定查询的 Pin，多个逗号分隔，留空展示全部
-
-    // ④ 充值金 / 日志阈值监控配置
-    monitor_script_name: "",    // 默认 "jd_test.js"
-    monitor_pins: "",           // 指定监控的 Pin，多个逗号分隔，留空匹配全部
-    monitor_threshold: "",      // 触发通知阈值，默认 "11"
-    monitor_keyword: ""         // 提取数值正则，默认 "现有:\\s*([0-9]+(?:\\.[0-9]+)?)"
+    // 各功能目标脚本名称与监控参数
+    check_script_name: "",      // ② 过期检测脚本名，默认 "jd_task_assets"
+    asset_script_name: "",      // ③ 京豆资产脚本名，默认 "jd_task_assets"
+    monitor_script_name: "",    // ④ 日志监控脚本名，默认 "jd_test.js"
+    monitor_threshold: "",      // ④ 触发通知阈值，默认 "11"
+    monitor_keyword: ""         // ④ 提取数值正则，默认 "现有:\\s*([0-9]+(?:\\.[0-9]+)?)"
 };
 // ↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑↑
 
@@ -235,18 +231,19 @@ async function loadAllConfig() {
     let ql_client_secret = readSetting(MANUAL_CONFIG.secret, ["jd_ql_client_secret", "ql_client_secret", "LOG_MONITOR_QL_SECRET"]);
 
     let check_script_name = readSetting(MANUAL_CONFIG.check_script_name, ["jd_cookie_check_script", "jd_asset_script_name"], "jd_task_assets");
-    let check_pin = readSetting(MANUAL_CONFIG.check_pin, ["jd_check_pin", "jd_local_pin"], "");
-
     let asset_script_name = readSetting(MANUAL_CONFIG.asset_script_name, ["jd_asset_script_name"], "jd_task_assets");
-    let asset_pin = readSetting(MANUAL_CONFIG.asset_pin, ["jd_local_pin"], "");
-
     let monitor_script_name = readSetting(
         MANUAL_CONFIG.monitor_script_name,
         ["log_monitor_script_name", "@log_monitor.log_monitor_script_name", "jd.log.monitor.log_monitor_script_name", "LOG_MONITOR_SCRIPT_NAME"],
         "jd_test.js"
     );
-    let monitor_pins = readSetting(
-        MANUAL_CONFIG.monitor_pins,
+
+    // 共用 Pin（优先读取统一配置 jd_local_pin，留空时兼容回退旧版独立 Pin）
+    let shared_pin = readSetting(MANUAL_CONFIG.pin, ["jd_local_pin"], "");
+    let check_pin = shared_pin || readSetting("", ["jd_check_pin"], "");
+    let asset_pin = shared_pin;
+    let monitor_pins = shared_pin || readSetting(
+        "",
         ["log_monitor_pins", "@log_monitor.log_monitor_pins", "jd.log.monitor.log_monitor_pins", "LOG_MONITOR_PINS"],
         ""
     );
@@ -270,11 +267,17 @@ async function loadAllConfig() {
                 if (!ql_client_id && boxData.jd_ql_client_id) ql_client_id = String(boxData.jd_ql_client_id).trim();
                 if (!ql_client_secret && boxData.jd_ql_client_secret) ql_client_secret = String(boxData.jd_ql_client_secret).trim();
                 if (boxData.jd_cookie_check_script) check_script_name = String(boxData.jd_cookie_check_script).trim();
-                if (boxData.jd_check_pin) check_pin = String(boxData.jd_check_pin).trim();
                 if (boxData.jd_asset_script_name) asset_script_name = String(boxData.jd_asset_script_name).trim();
-                if (boxData.jd_local_pin) asset_pin = String(boxData.jd_local_pin).trim();
                 if (boxData.log_monitor_script_name) monitor_script_name = String(boxData.log_monitor_script_name).trim();
-                if (boxData.log_monitor_pins) monitor_pins = String(boxData.log_monitor_pins).trim();
+                if (boxData.jd_local_pin) {
+                    const p = String(boxData.jd_local_pin).trim();
+                    check_pin = p;
+                    asset_pin = p;
+                    monitor_pins = p;
+                } else {
+                    if (boxData.jd_check_pin) check_pin = String(boxData.jd_check_pin).trim();
+                    if (boxData.log_monitor_pins) monitor_pins = String(boxData.log_monitor_pins).trim();
+                }
                 if (boxData.log_monitor_threshold) monitor_threshold_raw = String(boxData.log_monitor_threshold).trim();
                 if (boxData.log_monitor_keyword) monitor_keyword = String(boxData.log_monitor_keyword).trim();
             }
