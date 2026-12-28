@@ -73,10 +73,10 @@
                 {
                     "id": "jd_cookie_check_script",
                     "name": "[过期检测] 目标脚本名",
-                    "val": "jd_task_assets",
+                    "val": "jd_task_checkCookie",
                     "type": "text",
-                    "placeholder": "jd_task_assets",
-                    "desc": "用于扫描过期关键词的青龙脚本名，默认 jd_task_assets"
+                    "placeholder": "jd_task_checkCookie",
+                    "desc": "用于扫描过期关键词的青龙脚本名，默认 jd_task_checkCookie"
                 },
                 {
                     "id": "jd_asset_script_name",
@@ -89,10 +89,10 @@
                 {
                     "id": "log_monitor_script_name",
                     "name": "[日志监控] 目标脚本名",
-                    "val": "jd_test.js",
+                    "val": "jd_task_dwapp",
                     "type": "text",
-                    "placeholder": "jd_test.js",
-                    "desc": "需要监控数值阈值的青龙脚本名称"
+                    "placeholder": "jd_task_dwapp",
+                    "desc": "需要监控充值金/数值阈值的青龙脚本名，默认 jd_task_dwapp"
                 },
                 {
                     "id": "log_monitor_threshold",
@@ -300,10 +300,10 @@
                 {
                     "id": "jd_cookie_check_script",
                     "name": "检测目标脚本名称",
-                    "val": "jd_task_assets",
+                    "val": "jd_task_checkCookie",
                     "type": "text",
-                    "placeholder": "jd_task_assets",
-                    "desc": "在青龙日志中检测的目标脚本名，默认 jd_task_assets"
+                    "placeholder": "jd_task_checkCookie",
+                    "desc": "在青龙日志中检测的目标脚本名，默认 jd_task_checkCookie"
                 },
                 {
                     "id": "jd_check_pin",
@@ -462,10 +462,10 @@
                 {
                     "id": "log_monitor_script_name",
                     "name": "检测的目标脚本名称",
-                    "val": "jd_test.js",
+                    "val": "jd_task_dwapp",
                     "type": "text",
-                    "placeholder": "如: jd_test.js",
-                    "desc": "青龙中需要检测日志的脚本文件名，例如: jd_test.js"
+                    "placeholder": "如: jd_task_dwapp",
+                    "desc": "青龙中需要检测日志的脚本文件名，默认: jd_task_dwapp"
                 },
                 {
                     "id": "log_monitor_pins",

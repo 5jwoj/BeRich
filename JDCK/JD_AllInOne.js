@@ -32,9 +32,9 @@ const MANUAL_CONFIG = {
     pin: "",
 
     // 各功能目标脚本名称与监控参数
-    check_script_name: "",      // ② 过期检测脚本名，默认 "jd_task_assets"
+    check_script_name: "",      // ② 过期检测脚本名，默认 "jd_task_checkCookie"
     asset_script_name: "",      // ③ 京豆资产脚本名，默认 "jd_task_assets"
-    monitor_script_name: "",    // ④ 日志监控脚本名，默认 "jd_test.js"
+    monitor_script_name: "",    // ④ 日志监控脚本名，默认 "jd_task_dwapp"
     monitor_threshold: "",      // ④ 触发通知阈值，默认 "11"
     monitor_keyword: ""         // ④ 提取数值正则，默认 "现有:\\s*([0-9]+(?:\\.[0-9]+)?)"
 };
@@ -230,12 +230,12 @@ async function loadAllConfig() {
     let ql_client_id = readSetting(MANUAL_CONFIG.id, ["jd_ql_client_id", "ql_client_id", "LOG_MONITOR_QL_ID"]);
     let ql_client_secret = readSetting(MANUAL_CONFIG.secret, ["jd_ql_client_secret", "ql_client_secret", "LOG_MONITOR_QL_SECRET"]);
 
-    let check_script_name = readSetting(MANUAL_CONFIG.check_script_name, ["jd_cookie_check_script", "jd_asset_script_name"], "jd_task_assets");
+    let check_script_name = readSetting(MANUAL_CONFIG.check_script_name, ["jd_cookie_check_script"], "jd_task_checkCookie");
     let asset_script_name = readSetting(MANUAL_CONFIG.asset_script_name, ["jd_asset_script_name"], "jd_task_assets");
     let monitor_script_name = readSetting(
         MANUAL_CONFIG.monitor_script_name,
         ["log_monitor_script_name", "@log_monitor.log_monitor_script_name", "jd.log.monitor.log_monitor_script_name", "LOG_MONITOR_SCRIPT_NAME"],
-        "jd_test.js"
+        "jd_task_dwapp"
     );
 
     // 共用 Pin（优先读取统一配置 jd_local_pin，留空时兼容回退旧版独立 Pin）
