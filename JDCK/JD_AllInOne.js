@@ -543,27 +543,100 @@ async function runBeanQuery(config, qlClient) {
 
     $.log(`[京豆查询] 匹配成功，输出账号数: ${targetRuns.length} (${logTimestamp})`);
 
-    const results = targetRuns.map((run) => ({
-        pin: run.logPin,
-        todayIncome: extractAssetField(run.block, ["今日收入", "今日增加", "今日获得", "今天收入"]),
-        currentBeans: extractAssetField(run.block, ["当前京豆", "京豆余额", "当前余额", "总京豆", "余额"]),
-        expiringSoon: extractAssetField(run.block, ["即将过期", "即将到期", "即将失效", "过期京豆"])
-    }));
+    const results = targetRuns.map((run) => {
+        const todayRaw = extractAssetField(run.block, ["今日收入", "今日增加", "今日获得", "今天收入"]);
+        const balanceRaw = extractAssetField(run.block, ["当前京豆", "京豆余额", "当前余额", "总京豆", "余额"]);
+        const expiringRaw = extractAssetField(run.block, ["即将过期", "即将到期", "即将失效", "过期京豆"]);
+        return {
+            pin: run.logPin,
+            todayRaw,
+            todayNum: parseBeanNumber(todayRaw),
+            balanceRaw,
+            balanceNum: parseBeanNumber(balanceRaw),
+            expiringRaw,
+            expiringNum: parseBeanNumber(expiringRaw)
+        };
+    });
 
-    const sourceLabel = isFiltered ? `指定 Pin 查询 (${logTimestamp})` : `全量日志查询 (${logTimestamp})`;
-    const title = `💰 京豆资产汇总 (${results.length}账号)`;
-    const subtitle = `📌 数据来源: ${sourceLabel}`;
-    const body = results
-        .map(
-            (item, idx) =>
-                `👤 账号 ${idx + 1}: ${maskPin(item.pin)}\n` +
-                `📊 今日收入: ${item.todayIncome}\n` +
-                `💎 当前余额: ${item.currentBeans}\n` +
-                `⏳ 即将过期: ${item.expiringSoon}`
-        )
-        .join("\n──────────────────\n");
+    const shortTime = formatShortTimestamp(logTimestamp);
+    let title;
+    let subtitle;
+    let body;
+
+    if (results.length === 1) {
+        const item = results[0];
+        title = `京东资产 · ${shortTime}`;
+        subtitle =
+            `今日 ${formatSignedBeans(item.todayNum, item.todayRaw)}` +
+            `｜余额 ${formatBalanceWithYuan(item.balanceNum, item.balanceRaw)}` +
+            `｜临期 ${formatExpiringBeans(item.expiringNum, item.expiringRaw)}`;
+        body = `账号：${maskPin(item.pin)}`;
+    } else {
+        const totalToday = sumBeanNumbers(results.map((r) => r.todayNum));
+        const totalBalance = sumBeanNumbers(results.map((r) => r.balanceNum));
+        const totalExpiring = sumBeanNumbers(results.map((r) => r.expiringNum));
+
+        title = `京东资产（${results.length} 账号）· ${shortTime}`;
+        subtitle =
+            `合计 今日 ${formatSignedBeans(totalToday, "-")}` +
+            `｜余额 ${formatBalanceWithYuan(totalBalance, "-")}` +
+            (totalExpiring !== null && totalExpiring > 0 ? `｜临期 ${formatBeanInt(totalExpiring)}` : "");
+        body = results
+            .map(
+                (item, idx) =>
+                    `${idx + 1}. ${maskPin(item.pin)}：` +
+                    `今日 ${formatSignedBeans(item.todayNum, item.todayRaw)}` +
+                    `｜余 ${item.balanceNum !== null ? formatBeanInt(item.balanceNum) : (item.balanceRaw === "暂无数据" ? "-" : item.balanceRaw)}` +
+                    `｜临期 ${formatExpiringBeans(item.expiringNum, item.expiringRaw)}`
+            )
+            .join("\n");
+    }
 
     $.msg(title, subtitle, body);
+}
+
+function parseBeanNumber(raw) {
+    if (!raw || raw === "暂无数据") return null;
+    const m = String(raw).replace(/[,，]/g, "").match(/[+\-]?\d+(?:\.\d+)?/);
+    if (!m) return null;
+    const n = Number(m[0]);
+    return Number.isFinite(n) ? n : null;
+}
+
+function sumBeanNumbers(nums) {
+    let hasAny = false;
+    let total = 0;
+    for (const n of nums) {
+        if (n !== null) {
+            hasAny = true;
+            total += n;
+        }
+    }
+    return hasAny ? total : null;
+}
+
+function formatBeanInt(n) {
+    return Number(n).toLocaleString("en-US");
+}
+
+function formatSignedBeans(n, fallbackRaw) {
+    if (n !== null) return (n > 0 ? "+" : "") + formatBeanInt(n);
+    return fallbackRaw && fallbackRaw !== "暂无数据" ? fallbackRaw : "-";
+}
+
+function formatBalanceWithYuan(n, fallbackRaw) {
+    if (n !== null) return `${formatBeanInt(n)} 豆（¥${(n / 100).toFixed(2)}）`;
+    return fallbackRaw && fallbackRaw !== "暂无数据" ? fallbackRaw : "-";
+}
+
+function formatExpiringBeans(n, fallbackRaw) {
+    if (n !== null) return n > 0 ? formatBeanInt(n) : "无";
+    return fallbackRaw && fallbackRaw !== "暂无数据" ? fallbackRaw : "-";
+}
+
+function formatShortTimestamp(ts) {
+    const m = String(ts || "").match(/\d{4}[-\/](\d{2})[-\/](\d{2})\s+(\d{2}:\d{2})/);
+    return m ? `${m[1]}-${m[2]} ${m[3]}` : String(ts || "最近更新");
 }
 
 function extractAssetField(block, keywords) {
