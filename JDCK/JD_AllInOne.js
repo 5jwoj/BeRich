@@ -435,16 +435,29 @@ async function runCookieCheck(config, qlClient) {
     }
 
     if (targetExpired.length > 0) {
-        const title = `⚠️ 【JD账号过期提醒】(${targetExpired.length}个账号失效)`;
-        const subtitle = isFiltered ? `📌 目标Pin过滤模式 (${logTimestamp})` : `📌 青龙全量检测模式 (${logTimestamp})`;
-        const bodyArr = targetExpired.map(
-            (item, idx) =>
-                `👤 账号 ${idx + 1}: ${maskPin(item.pin)}\n` +
-                `❌ 状态: Cookie已失效/过期\n` +
-                `💬 详情: ${item.reason}`
-        );
-        bodyArr.push(`\n👉 请及时打开京东抓包更新 Cookie 并同步至青龙！`);
-        $.msg(title, subtitle, bodyArr.join("\n──────────────────\n"));
+        const shortTime = formatShortTimestamp(logTimestamp);
+        let title;
+        let subtitle;
+        let body;
+
+        if (targetExpired.length === 1) {
+            const item = targetExpired[0];
+            title = `京东 Cookie 失效 · ${shortTime}`;
+            subtitle = `账号 ${maskPin(item.pin)} 已过期，请打开京东刷新`;
+            body = item.reason ? `原因：${item.reason}` : "打开京东 App 即可自动抓取并同步";
+        } else {
+            const pinPreview =
+                targetExpired.length <= 3
+                    ? targetExpired.map((item) => maskPin(item.pin)).join("、")
+                    : `共 ${targetExpired.length} 个账号`;
+            title = `京东 Cookie 失效（${targetExpired.length} 账号）· ${shortTime}`;
+            subtitle = `${pinPreview} 已过期，请打开京东刷新`;
+            body = targetExpired
+                .map((item, idx) => `${idx + 1}. ${maskPin(item.pin)}：${item.reason || "Cookie 已失效"}`)
+                .join("\n");
+        }
+
+        $.msg(title, subtitle, body);
     } else {
         $.log(`[账号过期检测] ✅ 校验通过：目标账号状态正常，未发现 Cookie 失效。`);
     }

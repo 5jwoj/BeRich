@@ -8,7 +8,7 @@
 #!loon_version=
 #!homepage=https://github.com/5jwoj/BeRich
 #!icon=https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png
-#!date=2026-12-29 12:13:25
+#!date=2026-12-30 15:41:20
 
 [Script]
 # ① 抓包同步：打开京东 App/小程序自动提取 Cookie 并同步到青龙
