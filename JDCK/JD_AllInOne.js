@@ -345,6 +345,15 @@ async function runCookieSync() {
         }
     } catch (_) {}
 
+    // 抓包自动覆盖 BoxJS「指定京东账号 Pin（共用）」为当前号
+    if (readBoolSetting(["jd_aio_auto_pin"], true)) {
+        const prevPin = String($.getdata("jd_local_pin") || "").trim();
+        if (prevPin !== pt_pin) {
+            $.setdata(pt_pin, "jd_local_pin");
+            $.log(`[JD Cookie Sync] 已自动覆盖 jd_local_pin 为当前号: ${maskPin(pt_pin)}`);
+        }
+    }
+
     // 防抖机制：同一 Pin 5 秒内不重复同步
     const DEBOUNCE_MS = 5000;
     const lastSyncKey = `JD_LAST_SYNC_TS_${pt_pin}`;
@@ -1168,9 +1177,9 @@ function splitPins(pinStr) {
 }
 
 function matchTargetPins(actualPin, targetPins) {
-    const a = String(actualPin || "").toLowerCase();
+    const a = safeDecodeURIComponent(String(actualPin || "")).toLowerCase();
     return targetPins.some((p) => {
-        const t = p.toLowerCase();
+        const t = safeDecodeURIComponent(String(p || "")).toLowerCase();
         return a.includes(t) || t.includes(a);
     });
 }

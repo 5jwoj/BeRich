@@ -14,6 +14,7 @@
                 "jd_ql_client_id",
                 "jd_ql_client_secret",
                 "jd_local_pin",
+                "jd_aio_auto_pin",
                 "jd_cookie_check_script",
                 "jd_asset_script_name",
                 "log_monitor_script_name",
@@ -68,7 +69,14 @@
                     "val": "",
                     "type": "text",
                     "placeholder": "例如: jd_123,jd_456（留空匹配全部）",
-                    "desc": "过期检测、京豆查询、日志监控共用此 Pin，多个用逗号分隔，留空则匹配全部账号"
+                    "desc": "过期检测、京豆查询、日志监控共用此 Pin（开启下方自动覆盖后，抓包会自动填入当前号；关闭后可手动填多个或留空查全部）"
+                },
+                {
+                    "id": "jd_aio_auto_pin",
+                    "name": "抓包自动覆盖为当前号 Pin",
+                    "val": true,
+                    "type": "boolean",
+                    "desc": "开启后，每次抓到京东 Cookie 会自动把上方 Pin 覆盖为当前登录账号；如需手动固定多个 Pin 或留空查全部，请关闭此开关"
                 },
                 {
                     "id": "jd_cookie_check_script",
@@ -141,180 +149,6 @@
                 }
             ],
             "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_AllInOne.js"
-        },
-        {
-            "id": "jd.cookie.sync.qx2",
-            "name": "京东Cookie同步",
-            "keys": [
-                "jd_ql_url",
-                "jd_ql_client_id",
-                "jd_ql_client_secret"
-            ],
-            "author": "@5jwoj",
-            "repo": "https://github.com/5jwoj/BeRich/tree/main/JDCK",
-            "icons": [
-                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png",
-                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png"
-            ],
-            "descs_html": [
-                "<h4 align=\"center\">自动捕获京东Cookie并同步到青龙面板</h4>",
-                "<p align=\"center\">使用说明请查看 <a href=\"https://github.com/5jwoj/BeRich/blob/main/JDCK/README_QX.md\">README_QX.md</a></p>"
-            ],
-            "settings": [
-                {
-                    "id": "jd_ql_url",
-                    "name": "青龙面板地址",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "http://192.168.1.1:5700",
-                    "desc": "青龙面板的完整地址，包括端口号"
-                },
-                {
-                    "id": "jd_ql_client_id",
-                    "name": "Client ID",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "请输入青龙面板的 Client ID",
-                    "desc": "在青龙面板 -> 系统设置 -> 应用设置中创建应用获取"
-                },
-                {
-                    "id": "jd_ql_client_secret",
-                    "name": "Client Secret",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "请输入青龙面板的 Client Secret",
-                    "desc": "在青龙面板 -> 系统设置 -> 应用设置中创建应用获取（权限需勾选环境变量）"
-                }
-            ],
-            "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_Cookie_Sync_QX.js"
-        },
-        {
-            "id": "jd.bean.query.qx",
-            "name": "京豆资产查询",
-            "keys": [
-                "jd_ql_url",
-                "jd_ql_client_id",
-                "jd_ql_client_secret",
-                "jd_asset_script_name",
-                "jd_local_pin"
-            ],
-            "author": "@5jwoj",
-            "repo": "https://github.com/5jwoj/BeRich/tree/main/JDCK",
-            "icons": [
-                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png",
-                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png"
-            ],
-            "descs_html": [
-                "<h4 align=\"center\">基于青龙面板日志查询指定账号的京豆详情</h4>",
-                "<p>读取青龙资产日志，精准过滤并展示指定的 Pin (或全部 Pin) 的京豆资产与收益情况。</p>"
-            ],
-            "settings": [
-                {
-                    "id": "jd_ql_url",
-                    "name": "青龙面板地址",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "http://192.168.1.1:5700",
-                    "desc": "青龙面板地址(含端口)，共享Cookie同步配置"
-                },
-                {
-                    "id": "jd_ql_client_id",
-                    "name": "Client ID",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "请输入 Client ID",
-                    "desc": "青龙 Open API Client ID"
-                },
-                {
-                    "id": "jd_ql_client_secret",
-                    "name": "Client Secret",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "请输入 Client Secret",
-                    "desc": "青龙 Open API Client Secret"
-                },
-                {
-                    "id": "jd_asset_script_name",
-                    "name": "资产脚本名称",
-                    "val": "jd_task_assets",
-                    "type": "text",
-                    "placeholder": "jd_task_assets",
-                    "desc": "青龙中运行资产查询的脚本文件名，默认 jd_task_assets"
-                },
-                {
-                    "id": "jd_local_pin",
-                    "name": "指定京东账号 Pin",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "例如: jd_123456 (多个用逗号分隔)",
-                    "desc": "填写需要查询的京东 Pin (支持多个)，留空则输出日志中全部账号"
-                }
-            ],
-            "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_Bean_Query_QX.js"
-        },
-        {
-            "id": "jd.cookie.check.qx",
-            "name": "京东账号过期检测",
-            "keys": [
-                "jd_ql_url",
-                "jd_ql_client_id",
-                "jd_ql_client_secret",
-                "jd_cookie_check_script",
-                "jd_check_pin"
-            ],
-            "author": "@5jwoj",
-            "repo": "https://github.com/5jwoj/BeRich/tree/main/JDCK",
-            "icons": [
-                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png",
-                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png"
-            ],
-            "descs_html": [
-                "<h4 align=\"center\">青龙京东账号 Cookie 过期 / 失效自动检测通知</h4>",
-                "<p>自动读取青龙资产/签到日志，检测指定的 Pin (或全部 Pin) 是否失效，若过期则触发通知报警。</p>"
-            ],
-            "settings": [
-                {
-                    "id": "jd_ql_url",
-                    "name": "青龙面板地址",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "http://192.168.1.1:5700",
-                    "desc": "青龙面板的完整地址，包括端口号"
-                },
-                {
-                    "id": "jd_ql_client_id",
-                    "name": "Client ID",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "请输入青龙面板的 Client ID",
-                    "desc": "在青龙面板 -> 系统设置 -> 应用设置中创建应用获取"
-                },
-                {
-                    "id": "jd_ql_client_secret",
-                    "name": "Client Secret",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "请输入青龙面板的 Client Secret",
-                    "desc": "在青龙面板 -> 系统设置 -> 应用设置中创建应用获取"
-                },
-                {
-                    "id": "jd_cookie_check_script",
-                    "name": "检测目标脚本名称",
-                    "val": "jd_task_checkCookie",
-                    "type": "text",
-                    "placeholder": "jd_task_checkCookie",
-                    "desc": "在青龙日志中检测的目标脚本名，默认 jd_task_checkCookie"
-                },
-                {
-                    "id": "jd_check_pin",
-                    "name": "检测的京东账号 Pin",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "如: jd_123456,jd_789012",
-                    "desc": "指定检测的京东账号 Pin，多个用逗号或空格分隔。留空则检测日志内全部账号"
-                }
-            ],
-            "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/JD_Cookie_Check_QX.js"
         },
         {
             "id": "aliyun.cookie.sync.qx",
@@ -411,88 +245,6 @@
                 }
             ],
             "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/V2EX/v2ex_daily.js"
-        },
-        {
-            "id": "jd.log.monitor",
-            "name": "日志检测与PIN通知",
-            "keys": [
-                "jd_ql_url",
-                "jd_ql_client_id",
-                "jd_ql_client_secret",
-                "log_monitor_script_name",
-                "log_monitor_pins",
-                "log_monitor_threshold",
-                "log_monitor_keyword"
-            ],
-            "author": "@5jwoj",
-            "repo": "https://github.com/5jwoj/BeRich/tree/main/JDCK",
-            "icons": [
-                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png",
-                "https://raw.githubusercontent.com/58xinian/icon/master/jd_sy.png"
-            ],
-            "descs_html": [
-                "<h4 align=\"center\">青龙脚本日志数值检测与 PIN 定向通知 (Quantumult X 专用)</h4>",
-                "<p>自动读取青龙面板中指定脚本的最新日志，当提取到 '现有: XX.XX' 数值大于设定阈值时，针对指定的 PIN 账户发送系统弹窗通知。</p>"
-            ],
-            "settings": [
-                {
-                    "id": "jd_ql_url",
-                    "name": "青龙面板地址",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "http://192.168.1.1:5700",
-                    "desc": "青龙面板完整地址 (含端口)，QuanX 环境必填"
-                },
-                {
-                    "id": "jd_ql_client_id",
-                    "name": "Client ID",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "请输入 Client ID",
-                    "desc": "青龙 Open API Client ID"
-                },
-                {
-                    "id": "jd_ql_client_secret",
-                    "name": "Client Secret",
-                    "val": "",
-                    "type": "text",
-                    "placeholder": "请输入 Client Secret",
-                    "desc": "青龙 Open API Client Secret"
-                },
-                {
-                    "id": "log_monitor_script_name",
-                    "name": "检测的目标脚本名称",
-                    "val": "jd_task_dwapp",
-                    "type": "text",
-                    "placeholder": "如: jd_task_dwapp",
-                    "desc": "青龙中需要检测日志的脚本文件名，默认: jd_task_dwapp"
-                },
-                {
-                    "id": "log_monitor_pins",
-                    "name": "指定通知的 PIN 列表",
-                    "val": "",
-                    "type": "textarea",
-                    "placeholder": "如: jd_123456,jd_789012",
-                    "desc": "需要通知的账号 pin，多个用逗号或换行分隔。留空则通知所有账号"
-                },
-                {
-                    "id": "log_monitor_threshold",
-                    "name": "触发通知的数值阈值",
-                    "val": "11",
-                    "type": "text",
-                    "placeholder": "默认 11",
-                    "desc": "当日志中检测到的数值大于此设定值时触发通知，默认: 11"
-                },
-                {
-                    "id": "log_monitor_keyword",
-                    "name": "日志匹配正则表达式",
-                    "val": "现有:\\s*([0-9]+(?:\\.[0-9]+)?)",
-                    "type": "text",
-                    "placeholder": "现有:\\s*([0-9]+(?:\\.[0-9]+)?)",
-                    "desc": "用于匹配日志数值的正则表达式（默认匹配 现有: 17.28 中的数值）"
-                }
-            ],
-            "script": "https://raw.githubusercontent.com/5jwoj/BeRich/main/JDCK/jd_log_monitor.js"
         }
     ]
 }

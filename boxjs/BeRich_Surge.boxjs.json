@@ -14,6 +14,7 @@
                 "jd_ql_client_id",
                 "jd_ql_client_secret",
                 "jd_local_pin",
+                "jd_aio_auto_pin",
                 "jd_cookie_check_script",
                 "jd_asset_script_name",
                 "log_monitor_script_name",
@@ -67,7 +68,14 @@
                     "val": "",
                     "type": "text",
                     "placeholder": "例如: jd_123,jd_456（留空匹配全部）",
-                    "desc": "过期检测、京豆查询、日志监控共用此 Pin，多个用逗号分隔，留空则匹配全部账号"
+                    "desc": "过期检测、京豆查询、日志监控共用此 Pin（开启下方自动覆盖后，抓包会自动填入当前号；关闭后可手动填多个或留空查全部）"
+                },
+                {
+                    "id": "jd_aio_auto_pin",
+                    "name": "抓包自动覆盖为当前号 Pin",
+                    "val": true,
+                    "type": "boolean",
+                    "desc": "开启后，每次抓到京东 Cookie 会自动把上方 Pin 覆盖为当前登录账号；如需手动固定多个 Pin 或留空查全部，请关闭此开关"
                 },
                 {
                     "id": "jd_cookie_check_script",
