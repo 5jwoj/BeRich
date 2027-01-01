@@ -33,14 +33,14 @@
 var CONFIG = {
   mode: '', qlUrl: '', qlId: '', qlSecret: '', qlName: 'SHANGOU_CK',
   qlMode: 'merge', hook: '', hookToken: '',
-  interval: 180, refreshHours: 6, alert: 1
+  interval: 180, refreshHours: 6, alert: 1, notifySuccess: 1
 };
 
 /* ==================================================================
  * 1. 常量
  * ================================================================== */
 
-var VERSION = '1.1.2';
+var VERSION = '1.2.0';
 
 // 抓取域名：与同步侧解耦——换 App 版本只影响这里的 host/路径，不影响推送逻辑
 var CAPTURE_HOST = 'waimai-guide.ele.me';
@@ -256,7 +256,7 @@ function applyConfig(args) {
   var map = {
     mode: 'mode', qlUrl: 'qlUrl', qlId: 'qlId', qlSecret: 'qlSecret',
     qlName: 'qlName', qlMode: 'qlMode', hook: 'hook', hookToken: 'hookToken',
-    interval: 'interval', refreshHours: 'refreshHours', alert: 'alert'
+    interval: 'interval', refreshHours: 'refreshHours', alert: 'alert', notifySuccess: 'notifySuccess'
   };
   // 总开关：只有明确填 0 / false / no / off 才算关闭；
   // 没填过视为开启，这样只用 # 参数的老用法不受影响。
@@ -269,7 +269,7 @@ function applyConfig(args) {
       if (!Object.prototype.hasOwnProperty.call(map, bk)) continue;
       var key = BOX_KEY[bk];
       if (!key) continue;
-      if (bk === 'interval' || bk === 'refreshHours' || bk === 'alert') {
+      if (bk === 'interval' || bk === 'refreshHours' || bk === 'alert' || bk === 'notifySuccess') {
         var n = boxNumber(key, null);
         if (n !== null) CONFIG[bk] = n;
       } else {
@@ -288,6 +288,7 @@ function applyConfig(args) {
   CONFIG.interval = Math.max(0, Number(CONFIG.interval) || 0);
   CONFIG.refreshHours = Math.max(0, Number(CONFIG.refreshHours) || 0);
   CONFIG.alert = /^(0|false|no|off)$/i.test(String(CONFIG.alert)) ? 0 : 1;
+  CONFIG.notifySuccess = /^(0|false|no|off)$/i.test(String(CONFIG.notifySuccess)) ? 0 : 1;
   CONFIG.qlName = String(CONFIG.qlName || 'SHANGOU_CK').replace(/\s+/g, '') || 'SHANGOU_CK';
   // 从 BoxJs 多行输入里粘过来的值，去掉换行与首尾空白
   CONFIG.qlUrl = String(CONFIG.qlUrl || '').replace(/\s+/g, '');
@@ -416,11 +417,46 @@ function isCaptureHost(host) {
   return false;
 }
 
+// 过滤非目标 App（支付宝、菜鸟等阿里系 App 也会访问 h5api.m.taobao.com / acs.m.taobao.com）
+function isIgnoredApp(ua) {
+  var s = String(ua || '');
+  if (!s) return false;
+  if (/AlipayClient|AlipayDefined|AliApp\(AP\//i.test(s)) return true;
+  if (/Cainiao|AliApp\(CN\/|guoguo/i.test(s)) return true;
+  return false;
+}
+
+function isEleHost(host) {
+  var h = String(host || '').toLowerCase();
+  return h === CAPTURE_HOST || /(^|\.)ele\.me$/.test(h);
+}
+
+function hasRecentEleHit() {
+  var meta = loadAccMeta();
+  if (!meta || !meta.eleAt) return false;
+  return (Date.now() - Number(meta.eleAt)) < ACC_TTL_MS;
+}
+
 function collect(req, res) {
   var url = (req && req.url) || '';
   var host = hostOf(url);
   var path = pathOf(url);
-  if (!isCaptureHost(host)) return null;                     // 饿了么系域名
+  if (!isCaptureHost(host)) return null;
+
+  var ua = headerValue(req.headers, 'user-agent') || '';
+  var referer = headerValue(req.headers, 'referer') || '';
+  // 直接忽略支付宝、菜鸟等无关阿里系 App 的流量
+  if (isIgnoredApp(ua)) return null;
+
+  var eleHit = isEleHost(host);
+  // 淘宝网关流量：仅在近期刚访问过 ele.me（闪购/饿了么活动页），或请求本身明确来自闪购/饿了么时才采集，
+  // 避免平时正常逛淘宝首页、商品页、订单页时误触发抓包与弹窗。
+  if (!eleHit) {
+    var fromEle = /ele\.me|shangou|waimai/i.test(referer)
+      || /AliApp\(ELEME\//i.test(ua)
+      || !!headerValue(req.headers, 'x-ele-ua');
+    if (!fromEle && !hasRecentEleHit()) return null;
+  }
 
   var list = [];
   // ① 请求头 Cookie：账号身份的主来源
@@ -459,16 +495,20 @@ function collect(req, res) {
 
   var cookieStr = cookieSerialize(merged);
   // 立刻落盘，供后续请求补齐
-  if (list.length) {
+  if (list.length || eleHit) {
     try {
-      writeStore(cookieStr, K_ACC);
+      if (list.length) writeStore(cookieStr, K_ACC);
       var prevMeta = loadAccMeta();
       var hosts = prevMeta.hosts || {};
       var names = [];
       for (var q = 0; q < list.length; q++) if (list[q].name) names.push(list[q].name);
       hosts[host] = { names: names.slice(0, 12), at: Math.floor(Date.now() / 1000), len: cookieStr.length };
       writeStore(JSON.stringify({
-        device: devMerged, at: Date.now(), unb: cookieValue(merged, 'unb') || '', hosts: hosts
+        device: devMerged,
+        at: Date.now(),
+        eleAt: eleHit ? Date.now() : (prevMeta.eleAt || 0),
+        unb: cookieValue(merged, 'unb') || '',
+        hosts: hosts
       }), K_ACC_META);
     } catch (e) { /* 存储失败不影响本次 */ }
   }
@@ -480,7 +520,7 @@ function collect(req, res) {
     cookie: cookieStr,
     refreshed: refreshed,
     device: devMerged,
-    ua: headerValue(req.headers, 'user-agent') || '',
+    ua: ua,
     partial: cookieStr.length < 200,
     at: Date.now()
   };
@@ -563,17 +603,13 @@ function unbOf(hit) {
   return v ? String(v) : '';
 }
 
-// identityHash 只覆盖「身份」字段：SID 变了才算换登录态；
-// _m_h5_tk / tfstk 这类每次刷新都变的字段不参与，避免一分钟推十次。
+// identityHash 只覆盖核心账号身份字段（SID / cookie2 / unb），
+// 避免不同接口偶发缺少 x-ele-ua / x-utdid 造成假“身份变化”反复推送与弹窗。
 function identityHash(hit) {
   var parts = [];
   for (var i = 0; i < REQUIRED_COOKIES.length; i++) {
     var n = REQUIRED_COOKIES[i];
     parts.push(n + '=' + (cookieGet(hit.list, n) || ''));
-  }
-  for (var d = 0; d < DEVICE_HEADERS.length; d++) {
-    var dn = DEVICE_HEADERS[d];
-    parts.push(dn + '=' + (hit.device[dn] || ''));
   }
   return fnv1a(parts.join('|'));
 }
@@ -842,14 +878,8 @@ function main() {
       problems: problems, missing: problems.missing, ready: ready, mode: CONFIG.mode || 'local'
     }), K_DEBUG);
 
-    // 还没攒齐：继续累积，但节流提醒（10 分钟一次），让你看得见进度
+    // 还没攒齐：静默继续累积，不弹「累积中」通知打扰用户
     if (!ready) {
-      var kinds = (problems.missing || []).join('、');
-      var acc = loadAccMeta();
-      if (CONFIG.alert) {
-        warnOnceRate('accum', 10 * 60 * 1000, '累积中（' + hit.cookie.length + ' 字符）',
-          '还缺 ' + (kinds || '字段') + '；已收取 ' + (acc.hosts ? Object.keys(acc.hosts).length : 1) + ' 个域名的 Cookie。继续逛 App 各页面即可。');
-      }
       return finish();
     }
 
@@ -891,9 +921,11 @@ function main() {
         else detail.push(results[t].name + ' ' + results[t].action);
       }
       if (okAll) {
-        // 通知只写「账号 + 字段名」，不写登录态原文
-        notify('闪购取CK', '已同步 ' + maskUnb(unb) + '（' + decision.why + '）',
-          detail.join('；') + '；字段：SID、cookie2、unb、x-umt');
+        // 通知只写「账号 + 字段名」，不写登录态原文；支持关闭成功通知
+        if (CONFIG.notifySuccess) {
+          notify('闪购取CK', '已同步 ' + maskUnb(unb) + '（' + decision.why + '）',
+            detail.join('；') + '；字段：SID、cookie2、unb、x-umt');
+        }
         markPushed(decision.id, decision.hash, decision.full);
         clearAccum();   // 推送成功后清空碎片，避免下次抓到别的号时串号
       } else {

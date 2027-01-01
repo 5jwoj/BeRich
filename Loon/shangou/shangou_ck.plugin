@@ -3,8 +3,8 @@
 #!author = 5jwoj（Loon 改写） & 原作者 yang7758258
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/Loon/shangou
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ad/3a/7e/ad3a7ee2-b3c3-b25a-d3fa-4e7a38bfacea/AppIcon-0-0-1x_U007emarketing-0-10-0-85-220.png/100x100bb.jpg
-#!version = 1.1.2
-#!date = 2026-12-24
+#!version = 1.2.0
+#!date = 2027-01-01
 #!tag = 淘宝闪购,饿了么,青龙,Cookie,Loon
 #!type = normal
 #!system = iOS,iPadOS
@@ -22,7 +22,8 @@ hook = input,"",type=string,tag=Webhook 地址（可选）,desc=同步方式含 
 hookToken = input,"",type=string,tag=Webhook 令牌（可选）,desc=将放入请求头 X-SGQX-Token
 interval = input,180,type=number,tag=附属字段最小间隔（秒）,desc=_m_h5_tk / tfstk 轮转时不重复推送的窗口
 refreshHours = input,6,type=number,tag=全量刷新周期（小时）,desc=身份未变时定期推送完整 Cookie 的周期
-alert = select,1,0,type=number,tag=异常通知,desc=1=抓取不合格或同步失败时弹通知；0=静默
+alert = select,1,0,type=number,tag=异常通知,desc=1=同步失败时弹通知；0=静默
+notifySuccess = select,1,0,type=number,tag=同步成功通知,desc=1=成功同步青龙时弹通知；0=静默同步
 
 [Rule]
 # 屏蔽目标 H5/MTOP 域名的 QUIC (UDP 443)，强制回落到 HTTPS TCP 以便 Loon MITM 解密
@@ -32,9 +33,9 @@ AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN,acs.m.taobao.com)),REJECT
 AND,((PROTOCOL,UDP),(DEST-PORT,443),(DOMAIN,guide-acs.m.taobao.com)),REJECT
 
 [Script]
-response if ${enable} == true && ${url} ~= /^https:\/\/([a-z0-9-]+\.)?ele\.me\//i then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js", {${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${qlName}, ${qlMode}, ${hook}, ${hookToken}, ${interval}, ${refreshHours}, ${alert}}) with enable=${enable}, requires_body=false, timeout=20, tag="淘宝闪购 Cookie 抓取(ele.me)"
+response if ${enable} == true && ${url} ~= /^https:\/\/([a-z0-9-]+\.)?ele\.me\//i then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js?v=1.2.0", {${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${qlName}, ${qlMode}, ${hook}, ${hookToken}, ${interval}, ${refreshHours}, ${alert}, ${notifySuccess}}) with enable=${enable}, requires_body=false, timeout=20, tag="淘宝闪购 Cookie 抓取(ele.me)"
 
-response if ${enable} == true && ${url} ~= /^https:\/\/(h5api\.m|acs\.m|guide-acs\.m)\.taobao\.com\//i then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js", {${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${qlName}, ${qlMode}, ${hook}, ${hookToken}, ${interval}, ${refreshHours}, ${alert}}) with enable=${enable}, requires_body=false, timeout=20, tag="淘宝闪购 Cookie 抓取(taobao)"
+response if ${enable} == true && ${url} ~= /^https:\/\/(h5api\.m|acs\.m|guide-acs\.m)\.taobao\.com\//i then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck.js?v=1.2.0", {${mode}, ${qlUrl}, ${qlId}, ${qlSecret}, ${qlName}, ${qlMode}, ${hook}, ${hookToken}, ${interval}, ${refreshHours}, ${alert}, ${notifySuccess}}) with enable=${enable}, requires_body=false, timeout=20, tag="淘宝闪购 Cookie 抓取(taobao)"
 
 generic then script("https://raw.githubusercontent.com/5jwoj/BeRich/main/Loon/shangou/shangou_ck_status.js") with tag="淘宝闪购 CK 状态", img_url="key.fill", timeout=15
 
