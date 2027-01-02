@@ -1,25 +1,27 @@
 #!name = 阿里云社区 Cookie 同步
-#!desc = 抓取阿里云社区 Cookie 并同步至青龙面板，同时支持每 3 小时自动保活与失效一键提醒。打开阿里云 APP → 首页 → 积分商城触发抓包，通过 BoxJS 订阅「BeRich Loon 合集」配置青龙参数。
+#!desc = 抓取阿里云社区 Cookie 并同步至青龙面板，同时支持仅在 Wi-Fi 环境下每 3 小时自动保活与失效一键提醒（防止切蜂窝数据 IP 导致 CK 失效）。打开阿里云 APP → 首页 → 积分商城触发抓包，通过 BoxJS 订阅「BeRich Loon 合集」配置青龙参数。
 #!openUrl = http://boxjs.com
 #!author = 5jwoj[https://github.com/5jwoj]
 #!homepage = https://github.com/5jwoj/BeRich/tree/main/aliyun
 #!icon = https://raw.githubusercontent.com/Orz-3/mini/master/Color/Aliyun.png
 #!tag = Cookie, 阿里云
-#!version = 2.3.0
-#!date = 2026-12-28
+#!version = 2.3.1
+#!date = 2027-01-02
 
 [Argument]
 keepalive = switch, true, false, tag = 定时保活检测, desc = 每 3 小时探活一次并记录存活时长，仅在 Cookie 失效时弹窗提醒
+wifiOnly = switch, true, false, tag = 仅在 Wi-Fi 下保活, desc = 开启后切到蜂窝数据自动跳过保活，避免 IP 变化导致阿里云 CK 失效
+wifiSsid = input, "", tag = 指定 Wi-Fi 名称（可选）, desc = 留空表示任意 Wi-Fi 均保活；填家里 Wi-Fi 名称（多个用逗号分隔）则仅在家里 Wi-Fi 保活
 
 [Script]
 # 1. 抓取 Cookie 并同步至青龙面板（打开阿里云 APP → 首页 → 积分商城自动命中）
 http-response ^https?:\/\/developer\.aliyun\.com\/developer\/api\/my\/user\/getUser script-path=https://raw.githubusercontent.com/5jwoj/BeRich/refs/heads/main/aliyun/aliyun_web_cookie.js, requires-body=true, timeout=30, tag=阿里云 Cookie 同步, img-url=https://raw.githubusercontent.com/Orz-3/mini/master/Color/Aliyun.png
 
-# 2. 每 3 小时自动保活 & 失效提醒（静默运行，仅失效时弹带跳转链接的通知）
-cron "15 */3 * * *" script-path=https://raw.githubusercontent.com/5jwoj/BeRich/refs/heads/main/aliyun/aliyun_keepalive.js?v=1.0.0, timeout=30, enable={keepalive}, tag=阿里云 Cookie 保活, img-url=https://raw.githubusercontent.com/Orz-3/mini/master/Color/Aliyun.png
+# 2. 每 3 小时自动保活 & 失效提醒（默认仅 Wi-Fi 下运行，静默不打扰，仅失效时弹带跳转链接的通知）
+cron "15 */3 * * *" script-path=https://raw.githubusercontent.com/5jwoj/BeRich/refs/heads/main/aliyun/aliyun_keepalive.js?v=1.1.0, timeout=30, enable={keepalive}, tag=阿里云 Cookie 保活, img-url=https://raw.githubusercontent.com/Orz-3/mini/master/Color/Aliyun.png, argument=[{wifiOnly},{wifiSsid}]
 
 # 3. 手动立即检测当前 Cookie 状态与存活时长
-generic script-path=https://raw.githubusercontent.com/5jwoj/BeRich/refs/heads/main/aliyun/aliyun_keepalive.js?v=1.0.0, timeout=30, tag=检测阿里云 Cookie 状态, img-url=checkmark.shield.fill, argument="manual=true"
+generic script-path=https://raw.githubusercontent.com/5jwoj/BeRich/refs/heads/main/aliyun/aliyun_keepalive.js?v=1.1.0, timeout=30, tag=检测阿里云 Cookie 状态, img-url=checkmark.shield.fill, argument="manual=true"
 
 [MITM]
 hostname = developer.aliyun.com

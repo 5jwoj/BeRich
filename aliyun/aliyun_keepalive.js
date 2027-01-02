@@ -122,14 +122,93 @@ async function syncCookieToQinglong(qlCookieStr) {
   return !uRes.err;
 }
 
-function isManualRun() {
-  if (typeof $argument === "undefined" || $argument === null) return false;
-  if (typeof $argument === "object") return Boolean($argument.manual);
-  return String($argument).toLowerCase().includes("manual=true");
+function parseArgs() {
+  const cfg = { manual: false, wifiOnly: true, wifiSsid: "" };
+  if (typeof $argument === "undefined" || $argument === null) return cfg;
+  if (typeof $argument === "object") {
+    if ("manual" in $argument) cfg.manual = Boolean($argument.manual);
+    if ("wifiOnly" in $argument) cfg.wifiOnly = !/^(0|false|no|off)$/i.test(String($argument.wifiOnly));
+    if ("wifiSsid" in $argument) cfg.wifiSsid = String($argument.wifiSsid || "").trim();
+    return cfg;
+  }
+  const raw = String($argument).trim();
+  for (const pair of raw.split("&")) {
+    const idx = pair.indexOf("=");
+    if (idx === -1) continue;
+    const k = pair.slice(0, idx).trim();
+    const v = pair.slice(idx + 1).trim();
+    if (k === "manual") cfg.manual = /^(1|true|yes|on)$/i.test(v);
+    if (k === "wifiOnly") cfg.wifiOnly = !/^(0|false|no|off)$/i.test(v);
+    if (k === "wifiSsid") cfg.wifiSsid = v;
+  }
+  return cfg;
+}
+
+function getNetworkState() {
+  let ssid = "";
+  let iface = "";
+  let isWifi = null;
+
+  try {
+    if (typeof $config !== "undefined" && $config && typeof $config.getConfig === "function") {
+      const c = JSON.parse($config.getConfig() || "{}");
+      if (c && typeof c.ssid === "string" && c.ssid.trim()) {
+        ssid = c.ssid.trim();
+        isWifi = true;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    if (typeof $network !== "undefined" && $network) {
+      if ($network.wifi && $network.wifi.ssid) {
+        ssid = String($network.wifi.ssid).trim();
+        isWifi = true;
+      }
+      if ($network.v4 && $network.v4.primaryInterface) {
+        iface = String($network.v4.primaryInterface);
+        if (/^en\d+$/i.test(iface)) isWifi = true;
+        else if (/^pdp_ip/i.test(iface)) isWifi = false;
+      }
+    }
+  } catch (_) {}
+
+  // 若 $config.getConfig() 可用但 ssid 为空且未检测到 en* 接口，则判定为蜂窝网络
+  if (isWifi === null && typeof $config !== "undefined" && $config && typeof $config.getConfig === "function") {
+    isWifi = false;
+  }
+
+  return { isWifi: isWifi, ssid: ssid, iface: iface };
 }
 
 (async () => {
-  const manual = isManualRun();
+  const args = parseArgs();
+  const manual = args.manual;
+
+  if (args.wifiOnly) {
+    const net = getNetworkState();
+    log("网络状态: isWifi=" + net.isWifi + ", ssid=" + (net.ssid || "(空)") + ", iface=" + (net.iface || "(未知)"));
+    if (net.isWifi === false) {
+      log("当前为蜂窝网络，跳过阿里云保活（避免异地/切网 IP 导致 CK 失效）");
+      if (manual) {
+        $notification.post(SCRIPT_NAME, "已跳过检测（当前非 Wi-Fi）", "为防止切换蜂窝 IP 导致阿里云 CK 失效，请连接 Wi-Fi 后再检测");
+      }
+      $done();
+      return;
+    }
+    if (args.wifiSsid) {
+      const allowed = args.wifiSsid.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+      if (allowed.length > 0 && (!net.ssid || !allowed.includes(net.ssid))) {
+        log("当前 Wi-Fi (" + (net.ssid || "未知") + ") 不在白名单 [" + allowed.join(", ") + "] 中，跳过保活");
+        if (manual) {
+          $notification.post(SCRIPT_NAME, "已跳过检测（非指定 Wi-Fi）", "当前 Wi-Fi：" + (net.ssid || "未知") + "\n允许列表：" + allowed.join("、"));
+        }
+        $done();
+        return;
+      }
+    }
+  }
+
   const raw = getSetting(CK_KEY);
   if (!raw) {
     if (manual) {
