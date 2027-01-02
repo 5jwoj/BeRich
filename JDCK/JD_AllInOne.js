@@ -86,13 +86,13 @@ if ($.isNode()) {
             }
         } catch (err) {
             $.logErr(`[${task}] 执行异常: ${err && err.message ? err.message : err}`);
-            $.msg(`❌ 【JD合集:${task}】执行错误`, "", String(err && err.message ? err.message : err));
+            $.msg(`⚪ 京东 · ${task} 异常`, "脚本执行发生错误", String(err && err.message ? err.message : err));
         }
     }
 })()
     .catch((e) => {
         $.logErr(e && e.message ? e.message : e);
-        $.msg("❌ 【JD All-In-One】运行异常", "", String(e && e.message ? e.message : e));
+        $.msg("⚪ 京东 · 运行异常", "发生未预期错误", String(e && e.message ? e.message : e));
     })
     .finally(() => {
         $.done({});
@@ -316,7 +316,7 @@ async function runCookieSync() {
     const ql_client_secret = readSetting(MANUAL_CONFIG.secret, ["jd_ql_client_secret", "ql_client_secret"]);
 
     if (!ql_url || !ql_client_id || !ql_client_secret || ql_url.includes("{ql_url}")) {
-        $.msg("⚠️ 配置未生效", "青龙参数未正确设置", "请在 BoxJS「JD 四合一合集」或脚本 MANUAL_CONFIG 中填写青龙地址与密钥");
+        $.msg("⚪ 京东 · 配置未完成", "青龙面板信息缺失", "请在 BoxJS「京东四合一助手」填写地址与密钥");
         return;
     }
 
@@ -373,7 +373,7 @@ async function runCookieSync() {
         if (nowTs - lastOkTs < 60000) {
             $.log(`[JD Cookie Sync] Token 获取失败但近 60 秒内有成功记录，静默跳过（并发限流）。`);
         } else {
-            $.msg("同步失败", "获取青龙 Token 失败", "请检查青龙地址与应用密钥配置是否正确");
+            $.msg("⚪ 京东 · Cookie 同步 异常", "获取青龙 Token 失败", "请检查 BoxJS 中的青龙地址与 Client ID / Secret");
         }
         return;
     }
@@ -406,19 +406,19 @@ async function runCookieCheck(config, qlClient) {
     $.log(`\n--- [② 账号过期检测] 目标脚本: ${scriptName} | 指定Pin: ${userPinStr || "未指定(全量)"} ---`);
 
     if (!qlClient.hasCredentials()) {
-        $.msg("⚠️ 【账号过期检测】配置未填写", "青龙信息未设置", "请在 BoxJS「JD 四合一合集」中填写青龙面板地址、Client ID 和 Client Secret。");
+        $.msg("⚪ 京东 · 配置未完成", "青龙面板信息缺失", "请在 BoxJS「京东四合一助手」填写地址与密钥");
         return;
     }
 
     const token = await qlClient.getToken();
     if (!token) {
-        $.msg("❌ 【账号过期检测】获取青龙 Token 失败", "", "无法登录青龙面板，请检查 Client ID / Secret");
+        $.msg("⚪ 京东 · 过期检测 异常", "获取青龙 Token 失败", "请检查 BoxJS 中的青龙地址与 Client ID / Secret");
         return;
     }
 
     const logContent = await qlClient.getCronLog(scriptName);
     if (!logContent) {
-        $.msg("⚠️ 【账号过期检测】读取青龙日志失败", "", `未能找到匹配 ${scriptName} 的最近运行日志`);
+        $.msg("⚪ 京东 · 过期检测 异常", "读取青龙日志失败", `未找到匹配 ${scriptName} 的最近运行日志`);
         return;
     }
 
@@ -427,7 +427,7 @@ async function runCookieCheck(config, qlClient) {
     const expiredRuns = analyzeExpiredAccounts(allRuns, logContent);
 
     if (allRuns.length === 0 && expiredRuns.length === 0) {
-        $.msg("⚠️ 【账号过期检测】日志中未解析到账号数据", "", `日志时间: ${logTimestamp}\n脚本: ${scriptName}`);
+        $.msg("⚪ 京东 · 过期检测 异常", "日志中未解析到账号数据", `脚本：${scriptName}｜时间：${formatShortTimestamp(logTimestamp)}`);
         return;
     }
 
@@ -451,19 +451,20 @@ async function runCookieCheck(config, qlClient) {
 
         if (targetExpired.length === 1) {
             const item = targetExpired[0];
-            title = `京东 Cookie 失效 · ${shortTime}`;
-            subtitle = `账号 ${maskPin(item.pin)} 已过期，请打开京东刷新`;
+            title = `🔴 京东 · Cookie 失效  ${shortTime}`;
+            subtitle = `${maskPin(item.pin)} 已过期 · 请打开京东刷新`;
             body = item.reason ? `原因：${item.reason}` : "打开京东 App 即可自动抓取并同步";
         } else {
             const pinPreview =
                 targetExpired.length <= 3
                     ? targetExpired.map((item) => maskPin(item.pin)).join("、")
                     : `共 ${targetExpired.length} 个账号`;
-            title = `京东 Cookie 失效（${targetExpired.length} 账号）· ${shortTime}`;
-            subtitle = `${pinPreview} 已过期，请打开京东刷新`;
-            body = targetExpired
-                .map((item, idx) => `${idx + 1}. ${maskPin(item.pin)}：${item.reason || "Cookie 已失效"}`)
-                .join("\n");
+            title = `🔴 京东 · Cookie 失效 (${targetExpired.length})  ${shortTime}`;
+            subtitle = `${pinPreview} 已过期`;
+            body =
+                targetExpired
+                    .map((item, idx) => `${idx + 1}. ${maskPin(item.pin)}｜${item.reason || "Cookie 已失效"}`)
+                    .join("\n") + "\n打开京东 App 即可自动抓取并同步";
         }
 
         $.msg(title, subtitle, body);
@@ -524,19 +525,19 @@ async function runBeanQuery(config, qlClient) {
     $.log(`\n--- [③ 京豆资产查询] 目标脚本: ${scriptName} | 过滤Pin: ${userPinStr || "未指定(全量)"} ---`);
 
     if (!qlClient.hasCredentials()) {
-        $.msg("⚠️ 【京豆查询】配置未填写", "青龙信息未设置", "请在 BoxJS「JD 四合一合集」中填写青龙面板地址、Client ID 和 Client Secret。");
+        $.msg("⚪ 京东 · 配置未完成", "青龙面板信息缺失", "请在 BoxJS「京东四合一助手」填写地址与密钥");
         return;
     }
 
     const token = await qlClient.getToken();
     if (!token) {
-        $.msg("❌ 【京豆查询】获取青龙 Token 失败", "", "无法登录青龙面板，请检查 Client ID / Secret");
+        $.msg("⚪ 京东 · 资产日报 异常", "获取青龙 Token 失败", "请检查 BoxJS 中的青龙地址与 Client ID / Secret");
         return;
     }
 
     const logContent = await qlClient.getCronLog(scriptName);
     if (!logContent) {
-        $.msg("⚠️ 【京豆查询】读取青龙日志失败", "", `未能找到匹配 ${scriptName} 的最近运行日志`);
+        $.msg("⚪ 京东 · 资产日报 异常", "读取青龙日志失败", `未找到匹配 ${scriptName} 的最近运行日志`);
         return;
     }
 
@@ -544,7 +545,7 @@ async function runBeanQuery(config, qlClient) {
     const logTimestamp = extractLogTimestamp(logContent);
 
     if (allRuns.length === 0) {
-        $.msg("⚠️ 【京豆查询】日志中未找到账户数据", "", `日志时间: ${logTimestamp}`);
+        $.msg("⚪ 京东 · 资产日报 异常", "日志中未找到账户数据", `脚本：${scriptName}｜时间：${formatShortTimestamp(logTimestamp)}`);
         return;
     }
 
@@ -558,7 +559,7 @@ async function runBeanQuery(config, qlClient) {
             targetRuns = matched;
             isFiltered = true;
         } else {
-            $.msg("⚠️ 【京豆查询】未在日志中匹配到指定 Pin", "", `配置的 Pin: ${userPinStr}\n日志时间: ${logTimestamp}`);
+            $.msg("⚪ 京东 · 资产日报 异常", "未匹配到指定 Pin", `配置 Pin：${userPinStr}｜时间：${formatShortTimestamp(logTimestamp)}`);
             return;
         }
     }
@@ -587,27 +588,28 @@ async function runBeanQuery(config, qlClient) {
 
     if (results.length === 1) {
         const item = results[0];
-        title = `京东资产 · ${shortTime}`;
-        subtitle =
-            `今日 ${formatSignedBeans(item.todayNum, item.todayRaw)}` +
-            `｜余额 ${formatBalanceWithYuan(item.balanceNum, item.balanceRaw)}` +
-            `｜临期 ${formatExpiringBeans(item.expiringNum, item.expiringRaw)}`;
-        body = `账号：${maskPin(item.pin)}`;
+        const expiringText =
+            item.expiringNum !== null
+                ? item.expiringNum > 0
+                    ? `${formatBeanInt(item.expiringNum)} 京豆`
+                    : "无"
+                : item.expiringRaw && item.expiringRaw !== "暂无数据"
+                    ? item.expiringRaw
+                    : "无";
+        title = `🟡 京东 · 资产日报  ${shortTime}`;
+        subtitle = `今日 ${formatSignedBeans(item.todayNum, item.todayRaw)}｜余额 ${formatBalanceWithYuan(item.balanceNum, item.balanceRaw)}`;
+        body = `账号：${maskPin(item.pin)}｜临期：${expiringText}`;
     } else {
         const totalToday = sumBeanNumbers(results.map((r) => r.todayNum));
         const totalBalance = sumBeanNumbers(results.map((r) => r.balanceNum));
-        const totalExpiring = sumBeanNumbers(results.map((r) => r.expiringNum));
 
-        title = `京东资产（${results.length} 账号）· ${shortTime}`;
-        subtitle =
-            `合计 今日 ${formatSignedBeans(totalToday, "-")}` +
-            `｜余额 ${formatBalanceWithYuan(totalBalance, "-")}` +
-            (totalExpiring !== null && totalExpiring > 0 ? `｜临期 ${formatBeanInt(totalExpiring)}` : "");
+        title = `🟡 京东 · 资产日报 (${results.length})  ${shortTime}`;
+        subtitle = `合计 ${formatSignedBeans(totalToday, "-")}｜余额 ${formatBalanceWithYuan(totalBalance, "-")}`;
         body = results
             .map(
                 (item, idx) =>
-                    `${idx + 1}. ${maskPin(item.pin)}：` +
-                    `今日 ${formatSignedBeans(item.todayNum, item.todayRaw)}` +
+                    `${idx + 1}. ${maskPin(item.pin)}｜` +
+                    `${formatSignedBeans(item.todayNum, item.todayRaw)}` +
                     `｜余 ${item.balanceNum !== null ? formatBeanInt(item.balanceNum) : (item.balanceRaw === "暂无数据" ? "-" : item.balanceRaw)}` +
                     `｜临期 ${formatExpiringBeans(item.expiringNum, item.expiringRaw)}`
             )
@@ -647,7 +649,7 @@ function formatSignedBeans(n, fallbackRaw) {
 }
 
 function formatBalanceWithYuan(n, fallbackRaw) {
-    if (n !== null) return `${formatBeanInt(n)} 豆（¥${(n / 100).toFixed(2)}）`;
+    if (n !== null) return `${formatBeanInt(n)} (¥${(n / 100).toFixed(2)})`;
     return fallbackRaw && fallbackRaw !== "暂无数据" ? fallbackRaw : "-";
 }
 
@@ -690,7 +692,7 @@ async function runLogMonitor(config, qlClient) {
     );
 
     if (!scriptName) {
-        $.msg("⚠️ 【日志监控】未配置目标脚本", "", "请在 BoxJS 或 MANUAL_CONFIG 中配置需要监控的脚本名称");
+        $.msg("⚪ 京东 · 日志监控 异常", "未配置目标脚本", "请在 BoxJS「京东四合一助手」填写日志监控脚本名称");
         return;
     }
 
@@ -717,7 +719,7 @@ async function runLogMonitor(config, qlClient) {
     if (!logContent) {
         $.log(`[日志监控] ⚠️ 未能获取到脚本 [${scriptName}] 的最新运行日志`);
         if (!$.isNode() && !qlClient.hasCredentials()) {
-            $.msg("⚠️ 【日志监控】需配置青龙面板 API", "", "请在 BoxJS 中配置青龙地址及 Client ID/Secret");
+            $.msg("⚪ 京东 · 配置未完成", "青龙面板信息缺失", "请在 BoxJS「京东四合一助手」填写地址与密钥");
         }
         return;
     }
@@ -742,20 +744,29 @@ async function runLogMonitor(config, qlClient) {
     }
 
     if (alertList.length > 0) {
-        const msgTitle = `🎁 话费可兑换提醒 [${scriptName}]`;
-        const subTitle = `账号: ${maskPin(alertList[0].pin)} (数值: ${alertList[0].value})`;
-        const msgContent = alertList
-            .map(
-                (item) =>
-                    `👤 账号 PIN: ${maskPin(item.pin)}\n💰 当前数值: ${item.value}\n🎉 消息提示: 当前数值大于 ${threshold}，可以去兑换话费啦！`
-            )
-            .join("\n──────────────────\n");
+        const shortTime = formatShortTimestamp(extractLogTimestamp(logContent));
+        let msgTitle;
+        let subTitle;
+        let msgContent;
+
+        if (alertList.length === 1) {
+            const item = alertList[0];
+            msgTitle = `🟣 京东 · 充值金达标  ${shortTime}`;
+            subTitle = `${maskPin(item.pin)} · 现有 ${item.value} (> ${threshold})`;
+            msgContent = `已满足话费兑换条件 · 来源 ${scriptName}`;
+        } else {
+            msgTitle = `🟣 京东 · 充值金达标 (${alertList.length})  ${shortTime}`;
+            subTitle = `${alertList.length} 个账号超过阈值 (> ${threshold}) · 可兑换话费`;
+            msgContent =
+                alertList.map((item, idx) => `${idx + 1}. ${maskPin(item.pin)}｜现有 ${item.value}`).join("\n") +
+                `\n来源：${scriptName}`;
+        }
 
         $.log(`🎉 [日志监控] 发现 ${alertList.length} 个账号达到阈值 (> ${threshold})，推送通知！`);
         $.msg(msgTitle, subTitle, msgContent);
 
         if (nodeNotify && nodeNotify.sendNotify) {
-            await nodeNotify.sendNotify(msgTitle, msgContent);
+            await nodeNotify.sendNotify(msgTitle, `${subTitle}\n${msgContent}`);
         }
     }
 }
@@ -1074,9 +1085,9 @@ function createQlClient(config) {
                     return {
                         ok: true,
                         changed: true,
-                        title: "Cookie已更新",
-                        subtitle: `已更新并同步：${maskPin(pt_pin)}`,
-                        body: "青龙中的 JD_COOKIE 已更新成功"
+                        title: "🟢 京东 · Cookie 已更新",
+                        subtitle: `${maskPin(pt_pin)} · 已同步至青龙`,
+                        body: "JD_COOKIE 已刷新并保持启用状态"
                     };
                 }
 
@@ -1084,9 +1095,9 @@ function createQlClient(config) {
                     return {
                         ok: true,
                         changed: true,
-                        title: "Cookie已启用",
-                        subtitle: `已启用并同步：${maskPin(pt_pin)}`,
-                        body: "值未变化，但已从禁用状态恢复启用"
+                        title: "🟢 京东 · Cookie 已启用",
+                        subtitle: `${maskPin(pt_pin)} · 已恢复启用状态`,
+                        body: "Cookie 值未变化，已从禁用状态自动重新启用"
                     };
                 }
 
@@ -1110,9 +1121,9 @@ function createQlClient(config) {
             return {
                 ok: true,
                 changed: true,
-                title: "Cookie已创建",
-                subtitle: `已创建并同步：${maskPin(pt_pin)}`,
-                body: "青龙中新增 JD_COOKIE 变量成功"
+                title: "🟢 京东 · Cookie 已录入",
+                subtitle: `${maskPin(pt_pin)} · 已新增至青龙`,
+                body: "青龙已自动创建 JD_COOKIE 环境变量"
             };
         } catch (e) {
             return { ok: false, message: e.message || String(e) };
